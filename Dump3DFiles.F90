@@ -2,7 +2,7 @@
       use param
       use mpih
       use mpi_param, only: kstart,kend
-      use local_arrays, only: dens
+      use local_arrays, only: dens, vx, vy, vz
       use hdf5
       implicit none
 
@@ -56,9 +56,9 @@
       filnam2 = 'dati/qv_'//ipfi//'.h5'
       filnam3 = 'dati/pr_'//ipfi//'.h5'
       filnam4 = 'dati/ke_'//ipfi//'.h5'
-      filnam5 = 'dati/q1_'//ipfi//'.h5'
-      filnam6 = 'dati/q2_'//ipfi//'.h5'
-      filnam7 = 'dati/q3_'//ipfi//'.h5'
+      filnam5 = 'dati/vx_'//ipfi//'.h5'
+      filnam6 = 'dati/vy_'//ipfi//'.h5'
+      filnam7 = 'dati/vz_'//ipfi//'.h5'
 
 !RO   Set offsets and element counts
    
@@ -78,7 +78,106 @@
       data_offset(2) = 0
       data_offset(3) = kstart-1
 
-!RO   Write out Q3
+!RO   Write out vx
+
+      call h5pcreate_f(H5P_FILE_ACCESS_F, plist_id, hdf_error)
+
+      call h5pset_fapl_mpio_f(plist_id, comm, info, hdf_error)
+
+      call h5fcreate_f(filnam5, H5F_ACC_TRUNC_F, file_id, &
+       hdf_error, access_prp=plist_id)
+
+      call h5pclose_f(plist_id, hdf_error)
+
+      call h5dcreate_f(file_id, 'vx', H5T_NATIVE_DOUBLE, &
+                      filespace, dset_id,hdf_error)
+
+      call h5screate_simple_f(ndims, data_count, memspace, hdf_error)
+
+      call h5dget_space_f(dset_id, slabspace, hdf_error)
+      call h5sselect_hyperslab_f (slabspace, H5S_SELECT_SET_F, &
+                            data_offset, data_count, hdf_error)
+      call h5pcreate_f(H5P_DATASET_XFER_F, plist_id, hdf_error)
+      call h5pset_dxpl_mpio_f(plist_id, H5FD_MPIO_COLLECTIVE_F, &
+                              hdf_error)
+      call h5dwrite_f(dset_id,H5T_NATIVE_DOUBLE, & 
+       vx(1:n1m,1:n2m,kstart:kend), dims, & 
+       hdf_error, file_space_id = slabspace, mem_space_id = memspace, & 
+       xfer_prp = plist_id)
+      call h5pclose_f(plist_id, hdf_error)
+
+      call h5dclose_f(dset_id, hdf_error)
+
+      call h5sclose_f(memspace, hdf_error)
+      call h5fclose_f(file_id, hdf_error)
+
+!RO   Write out vy
+
+      call h5pcreate_f(H5P_FILE_ACCESS_F, plist_id, hdf_error)
+
+      call h5pset_fapl_mpio_f(plist_id, comm, info, hdf_error)
+
+      call h5fcreate_f(filnam6, H5F_ACC_TRUNC_F, file_id, &
+       hdf_error, access_prp=plist_id)
+
+      call h5pclose_f(plist_id, hdf_error)
+
+      call h5dcreate_f(file_id, 'vy', H5T_NATIVE_DOUBLE, &
+                      filespace, dset_id,hdf_error)
+
+      call h5screate_simple_f(ndims, data_count, memspace, hdf_error)
+
+      call h5dget_space_f(dset_id, slabspace, hdf_error)
+      call h5sselect_hyperslab_f (slabspace, H5S_SELECT_SET_F, &
+                            data_offset, data_count, hdf_error)
+      call h5pcreate_f(H5P_DATASET_XFER_F, plist_id, hdf_error)
+      call h5pset_dxpl_mpio_f(plist_id, H5FD_MPIO_COLLECTIVE_F, &
+                              hdf_error)
+      call h5dwrite_f(dset_id,H5T_NATIVE_DOUBLE, & 
+       vy(1:n1m,1:n2m,kstart:kend), dims, & 
+       hdf_error, file_space_id = slabspace, mem_space_id = memspace, & 
+       xfer_prp = plist_id)
+      call h5pclose_f(plist_id, hdf_error)
+
+      call h5dclose_f(dset_id, hdf_error)
+
+      call h5sclose_f(memspace, hdf_error)
+      call h5fclose_f(file_id, hdf_error)
+
+!RO   Write out vz
+
+      call h5pcreate_f(H5P_FILE_ACCESS_F, plist_id, hdf_error)
+
+      call h5pset_fapl_mpio_f(plist_id, comm, info, hdf_error)
+
+      call h5fcreate_f(filnam7, H5F_ACC_TRUNC_F, file_id, &
+       hdf_error, access_prp=plist_id)
+
+      call h5pclose_f(plist_id, hdf_error)
+
+      call h5dcreate_f(file_id, 'vz', H5T_NATIVE_DOUBLE, &
+                      filespace, dset_id,hdf_error)
+
+      call h5screate_simple_f(ndims, data_count, memspace, hdf_error)
+
+      call h5dget_space_f(dset_id, slabspace, hdf_error)
+      call h5sselect_hyperslab_f (slabspace, H5S_SELECT_SET_F, &
+                            data_offset, data_count, hdf_error)
+      call h5pcreate_f(H5P_DATASET_XFER_F, plist_id, hdf_error)
+      call h5pset_dxpl_mpio_f(plist_id, H5FD_MPIO_COLLECTIVE_F, &
+                              hdf_error)
+      call h5dwrite_f(dset_id,H5T_NATIVE_DOUBLE, & 
+       vz(1:n1m,1:n2m,kstart:kend), dims, & 
+       hdf_error, file_space_id = slabspace, mem_space_id = memspace, & 
+       xfer_prp = plist_id)
+      call h5pclose_f(plist_id, hdf_error)
+
+      call h5dclose_f(dset_id, hdf_error)
+
+      call h5sclose_f(memspace, hdf_error)
+      call h5fclose_f(file_id, hdf_error)
+
+!RO   Write out scalar
 
       call h5pcreate_f(H5P_FILE_ACCESS_F, plist_id, hdf_error)
 
