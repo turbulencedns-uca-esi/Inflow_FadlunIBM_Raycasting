@@ -1,0 +1,80 @@
+      subroutine ExplicitTermsVZ
+      use param
+      use local_arrays, only: vy,vz,qcap,vx
+      use mpi_param, only: kstart,kend
+      implicit none
+      integer :: jc,kc
+      integer :: kmm,km,kp,jp,jmm,jpp,ic,imm,ipp
+      real    :: h32,h33,h31
+      real    :: udx1
+      integer :: kstartp, kendp
+
+
+      if(kstart.eq.1) then
+       kstartp=2
+      else
+       kstartp=kstart
+      endif
+
+      if (kend.eq.n3m) then
+       kendp=n3m-1
+      else
+       kendp=kend
+      end if
+
+      udx1=dx1*0.25
+
+      do kc=kstartp,kendp
+       kmm=kc-1
+       km=kmv(kc)
+       kp=kc+1
+!$OMP  PARALLEL DO
+!$OMP& DEFAULT(SHARED)
+!$OMP& PRIVATE(jc,jmm,jpp,jp,im,ip)
+!$OMP& PRIVATE(h31,h32,h33)
+       do jc=1,n2m
+        jmm=jmv(jc)
+        jpp=jpv(jc)
+        jp=jc+1
+        do ic=1,n1m
+         imm=imv(ic)
+         ipp=ipv(ic)
+!
+!
+!    vz vx term
+!
+!
+!                d  v_z v_x 
+!             -----------
+!                d   x      
+!
+!
+      h31=((vx(ipp,jc,kc)+vx(ipp,jc,km)) &
+              *(vz(ipp,jc,kc)+vz(ic,jc,kc)) &
+              -(vx(ic,jc,kc)+vx(ic,jc,km)) &
+              *(vz(ic,jc,kc)+vz(imm,jc,kc)))*udx1
+
+!
+!    vz vy term
+!
+      h32=(((vy(ic,jp,kc)+vy(ic,jp,km)) &
+           *(vz(ic,jpp,kc)+vz(ic,jc,kc))) &
+          -((vy(ic,jc,kc)+vy(ic,jc,km)) &
+           *(vz(ic,jc,kc)+vz(ic,jmm,kc))))*udx2m(jc)*0.25
+
+
+!    vz vz term
+
+      h33=((vz(ic,jc,kp)+vz(ic,jc,kc))*(vz(ic,jc,kp)+vz(ic,jc,kc)) &
+          -(vz(ic,jc,kc)+vz(ic,jc,kmm))*(vz(ic,jc,kc)+vz(ic,jc,kmm)) &
+          )*udx3c(kc)*0.25
+
+      qcap(ic,jc,kc)=-(h31+h32+h33)
+
+       enddo
+      enddo
+!$OMP  END PARALLEL DO
+      enddo
+
+      return
+      end

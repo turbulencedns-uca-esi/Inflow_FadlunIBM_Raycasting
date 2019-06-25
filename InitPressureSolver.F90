@@ -1,0 +1,205 @@
+!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
+!                                                         ! 
+!    FILE: InitPressureSolver.F90                         !
+!    CONTAINS: subroutine InitPressureSolver              !
+!                                                         ! 
+!    PURPOSE: Initialization routines. Compute the metric !
+!     terms and modified wavenumbers for the pressure     !
+!     correction                                          !
+!                                                         !
+!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
+
+      subroutine InitPressureSolver
+      use param
+      use lapack_blas
+      implicit none
+      integer FFTW_EXHAUSTIVE
+      parameter(FFTW_EXHAUSTIVE=64)
+      integer ic,jc,j,k,kc,i,jp,km,kp
+      integer n2mp, n2mh, n1mp
+
+      real :: ugmmm,a33icc,a33icp
+      real :: a22icc,a22icp,ac2
+      real     xr(n1m)
+      complex  xa(n1mh)
+      integer LDB,LDC
+      CHARACTER  JOBVL, JOBVR
+      INTEGER    LDA, LDVL, LDVR, NRHS
+      INTEGER    LWMAX
+      INTEGER          INFO, LWORK
+      double precision, allocatable, dimension(:,:) :: vl, vr
+      double precision, allocatable, dimension(:) :: wi, worke
+      double precision bmmt( n3, n3 )
+      integer :: kcp,kcm,mw 
+      integer   IPIV( n3 )
+#ifdef _OPENMP
+      integer :: nt,fftw_info
+#endif
+
+      LDA = n3 
+      LDVL = 1
+      LDVR = n3
+      LDB = n3
+      LDC = n3
+      LWMAX = n3*n3
+
+      allocate(vl(LDVL, n3))
+      allocate(vr(LDVR, n3))
+      allocate(wi(n3))
+      allocate(worke(lwmax))
+    
+!RO   Initialize tridiagonal matrix coefficients
+!
+!
+!   tridiagonal matrix coefficients at each k and i
+!   x1 and x3 cartesian coordinates
+!
+!
+
+      do jc=1,n2m
+        jp=jpv(jc)
+        a22icc=jmc(jc)*dx2q/g2yc(jc)
+        a22icp=jpc(jc)*dx2q/g2yc(jp)
+        ac2=-(a22icc+a22icp)
+        ugmmm=1.0d0/g2ym(jc)
+        amphj(jc)=a22icc*ugmmm
+        apphj(jc)=a22icp*ugmmm
+        acphj(jc)=-(amphj(jc)+apphj(jc))
+      end do
+
+      do kc=1,n3m
+        km=kmv(kc)
+        kp=kpv(kc)
+        a33icc=kmc(kc)*dx3q/g3zc(kc)
+        a33icp=kpc(kc)*dx3q/g3zc(kp)
+        ugmmm=1.0d0/g3zm(kc)
+        amphk(kc)=a33icc*ugmmm
+        apphk(kc)=a33icp*ugmmm
+        acphk(kc)=-(amphk(kc)+apphk(kc))
+      enddo
+
+!RO   Initialize FFTW
+
+      n1mp=n1mh+1
+      n2mh=n2m/2+1
+      n2mp=n2mh+1
+
+!     wave number definition
+!
+!     If there is an outflow condition, a cosine transform is used
+!     which requires doubling of the wavelength
+!
+
+      do i=1,n1mh
+        ao(i)=(i-1)*2.0d0*pi
+      enddo
+      do i=n1mp,n1m
+        ao(i)=-(n1m-i+1)*2.0d0*pi
+      enddo
+      do i=1,n1m
+        ak1(i)=2.d0*(1.d0-dcos(ao(i)/n1m))*(float(n1m)/rext)**2
+      end do
+
+      do j=1,n2mh
+        ap(j)=(j-1)*2.d0*pi
+      enddo
+      do j=n2mp,n2m
+        ap(j)=-(n2m-j+1)*2.d0*pi
+      enddo
+      do j=1,n2m
+        ak2(j)=2.d0*(1.d0-dcos(ap(j)/n2m))*(float(n2m)/rext2)**2
+      enddo
+
+#ifdef _OPENMP
+!$OMP  PARALLEL
+!$OMP& REDUCTION(+:nt)
+      nt = nt + 1
+!$OMP  END PARALLEL
+      call dfftw_init_threads(fftw_info)
+      if(fftw_info.eq.0) write(*,*) "ERROR: FFTW THREAD INIT FAIL"
+      call dfftw_plan_with_nthreads(nt)
+#endif
+
+      call dfftw_plan_dft_r2c_1d(fwd_plan,n1m,xr,xa,FFTW_EXHAUSTIVE)
+      call dfftw_plan_dft_c2r_1d(bck_plan,n1m,xr,xa,FFTW_EXHAUSTIVE)
+
+!RO   Initialize Tensor Solver
+
+!RO   Lapack initialization block
+
+      do j=1,n3m
+        do k=1,n3m
+          bmmt(j,k)=0.0d0
+          zmm(j,k)=0.0d0
+          zmmt(j,k)=0.0d0
+          if (j.eq.k) then
+            bmmt(j,k)=1.0d0
+            zmm(j,k)=1.0d0
+            zmmt(j,k)=1.0d0
+          end if
+        enddo
+      enddo 
+
+!
+!     Query the optimal workspace.
+!
+      LWORK = -1
+      CALL DGEEV('N','V',n3m, bmmt,LDA,WR,WI,VL, LDVL, &
+                  VR, LDVR, worke, LWORK, INFO )
+      mw = MIN( LWMAX, INT( worke( 1 ) ) )
+      LWORK = n3*n3
+      !write(*,*)"Hello",worke(1)
+
+      if(mw.gt.LWORK) then
+        write(6,*) ' WARNING THE ARRAY W HAS INSUFFICIENT '
+        write(6,*) ' DIMENSIONS : mw = ',mw
+      end if
+
+      do kc = 1, n3m
+         bmmt(kc,kc) = acphk(kc)
+         kcp = kc+1
+         if (kcp.le.n3m) bmmt(kc,kcp) = apphk(kc)
+         kcm = kc-1
+         if (kcm.ge.1) bmmt(kc,kcm) = amphk(kc) 
+      end do
+
+!
+!     Solve eigenproblem.
+!
+      CALL DGEEV( 'N', 'V', n3m, bmmt, LDA, WR, WI, VL, LDVL, &
+                  VR, LDVR, WORKE, LWORK, INFO )
+
+
+      do jc = 1,n3m
+       do ic = 1,n3m
+         zmm(ic,jc) = VR(ic,jc)
+       end do
+      end do
+
+
+!
+!     Check for convergence.
+!
+      IF( INFO.GT.0 ) THEN
+         WRITE(*,*)'The algorithm failed to compute eigenvalues.'
+         STOP
+      END IF
+
+
+      CALL DGESV( n3m, n3m, vr, LDA, IPIV, zmmt, LDB, INFO )
+
+!
+!     Check for the exact singularity.
+!
+      IF( INFO.GT.0 ) THEN
+         WRITE(*,*)'The diagonal element of the triangular factor of A,'
+         WRITE(*,*)'U(',INFO,',',INFO,') is zero, so that'
+         WRITE(*,*)'A is singular; the solution could not be computed.'
+         STOP
+      END IF
+
+      deallocate(vl,vr,wi,worke)
+
+      return
+      end
+      

@@ -1,0 +1,140 @@
+      subroutine ImplicitAndUpdateVZ
+      use param
+      use local_arrays, only: vz,qcap, pr,ru3,rhs
+      use mpi_param, only: kstart,kend
+      use ibm_param
+      implicit none
+      integer :: jc,kc,km,kp,jp,jm,ic,ip,im
+      real    :: udx3
+      real    :: dvz2,dvz3,dcvz,dpx33,dvz1
+      real    :: app,acc,amm
+      real    :: appj,accj,ammj
+      real    :: alre,udx1q, checksum
+      integer :: kstartp
+
+      integer :: ie,je,ke,n
+      real :: usaldto,vze
+
+      if(kstart.eq.1) then
+       kstartp=2
+      else
+       kstartp=kstart
+      endif
+
+      alre=al/ren
+      udx1q=dx1q
+
+      do kc=kstartp,kend
+        km=kc-1
+        kp=kc+1
+        udx3 = al*udx3c(kc)
+        amm=am3ck(kc)
+        acc=ac3ck(kc)
+        app=ap3ck(kc)
+        
+!RO    Moving lower wall
+
+        jc=1
+        jp=jc+1
+        ammj=am3j(jc)
+        accj=ac3j(jc)
+        appj=ap3j(jc)
+        do ic=1,n1m
+         im=imv(ic)
+         ip=ipv(ic)
+
+!   viscous terms
+         dvz1=(vz(im,jc,kc) -2.0*vz(ic,jc,kc) +vz(ip,jc,kc))*udx1q
+         dvz2=vz(ic,jp,kc)*appj+vz(ic,jc,kc)*accj+vel3lw*ammj
+         dvz3=vz(ic,jc,kp)*app+vz(ic,jc,kc)*acc+vz(ic,jc,km)*amm
+         dcvz=dvz2+dvz3+dvz1
+
+!  component of grad(pr) along x3 direction
+ 
+         dpx33=(pr(ic,jc,kc)-pr(ic,jc,km))*udx3
+
+         rhs(ic,jc,kc)=(ga*qcap(ic,jc,kc)+ro*ru3(ic,jc,kc) &
+                           +alre*dcvz-dpx33)*dt 
+
+         ru3(ic,jc,kc)=qcap(ic,jc,kc)
+
+        end do !ic loop
+
+!RO    Inner points
+        
+!$OMP  PARALLEL DO
+!$OMP& DEFAULT(SHARED)
+!$OMP& PRIVATE(jc,jm,jp,ic,ip,im)
+!$OMP& PRIVATE(dvz1,dvz2,dvz3,dcvz,dpx33)
+        do jc=2,n2m-1
+          jm=jmv(jc)
+          jp=jpv(jc)
+          ammj=am3j(jc)
+          accj=ac3j(jc)
+          appj=ap3j(jc)
+            do ic=1,n1m
+             im=imv(ic)
+             ip=ipv(ic)
+             dvz1=(vz(im,jc,kc)-2.0*vz(ic,jc,kc)+vz(ip,jc,kc))*udx1q
+             dvz2=vz(ic,jp,kc)*appj+vz(ic,jc,kc)*accj+vz(ic,jm,kc)*ammj
+             dvz3=vz(ic,jc,kp)*app+vz(ic,jc,kc)*acc+vz(ic,jc,km)*amm
+             dcvz=dvz2+dvz3+dvz1
+
+             dpx33=(pr(ic,jc,kc)-pr(ic,jc,km))*udx3
+
+             rhs(ic,jc,kc)=(ga*qcap(ic,jc,kc)+ro*ru3(ic,jc,kc) &
+                          +alre*dcvz-dpx33)*dt 
+             ru3(ic,jc,kc)=qcap(ic,jc,kc)
+
+         enddo
+       enddo
+       
+!RO   Upper wall
+
+      jc=n2m
+      jm=jc-1
+      ammj=am3j(jc)
+      accj=ac3j(jc)
+      appj=ap3j(jc)
+      do ic=1,n1m
+       im=imv(ic)
+       ip=ipv(ic)
+       dvz1=(vz(im,jc,kc)-2.0*vz(ic,jc,kc)+vz(ip,jc,kc))*udx1q
+       dvz2=vel3uw*appj+vz(ic,jc,kc)*accj+vz(ic,jm,kc)*ammj
+       dvz3=vz(ic,jc,kp)*app+vz(ic,jc,kc)*acc+vz(ic,jc,km)*amm
+       dcvz=dvz2+dvz3+dvz1
+
+       dpx33=(pr(ic,jc,kc)-pr(ic,jc,km))*udx3
+       rhs(ic,jc,kc)=(ga*qcap(ic,jc,kc)+ro*ru3(ic,jc,kc) &
+                          +alre*dcvz-dpx33)*dt 
+       ru3(ic,jc,kc)=qcap(ic,jc,kc)
+
+       end do !ic loop
+
+!$OMP  END PARALLEL DO
+      enddo
+
+
+         usaldto = 1./aldto
+         do n=1,npunfx(3)
+           ic=indgeo(3,n,1)
+           jc=indgeo(3,n,2)
+           kc=indgeo(3,n,3)
+           ie=indgeoe(3,n,1)
+           je=indgeoe(3,n,2)
+           ke=indgeoe(3,n,3)
+           vze=((al*dt+aldto)*vz(ie,je,ke)-al*dt*vzbo(n))*usaldto
+!
+!      External boundaries
+!
+           rhs(ic,jc,kc) = -vz(ic,jc,kc) + vze*distb(3,n)
+           vzbo(n)= vz(ie,je,ke)
+         end do
+
+
+      call SolveImpVYZ_X
+      call SolveImpVXZ_Y
+      call SolveImpVZ_Z
+
+      return
+      end

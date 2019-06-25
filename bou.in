@@ -1,0 +1,25 @@
+ N1M N2M  N3M   NSST(>1=RK,else AB) NWRIT NREAD 
+ 128 128  128  3              1  0
+ NTST TOUT      TMAX    IRESET  WALLTIMEMAX(s)
+ 100    1e-4      1.0     0       10
+ REXT1 REXT2 ISTR  STRR
+ 20.0   20.0   0     24.0
+ ALX3D      ISTR3   STR3  
+ 30.0000       6     16.0
+ REY    PRA       DT      RESID    CFLMAX
+ 1e+2   1.0      1e-6   1.e-2    0.6
+ TSTA  STAREAD
+ 101    0
+ IDTV(0=dt fisso,1=var.)     DTMAX(per dt var.)   CFLLIM(per dt fisso)
+   1                         0.001                1.0
+ IMOVIE TFRAME3D
+ 0      0.005
+ COU    V3IN (only required for outflow)
+ 0.4    1.0
+ inslwn inslws vel3lw  vel3uw vel1lw   vel1uw
+ 1      1      0.0    0.0     -0.0      0.0
+ INFIG IRAY
+ 0     1
+ STLFX
+ WCrf.stl
+

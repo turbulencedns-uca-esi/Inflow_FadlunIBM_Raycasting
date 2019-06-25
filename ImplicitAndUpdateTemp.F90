@@ -1,0 +1,169 @@
+      subroutine ImplicitAndUpdateTemp
+      use param
+      use local_arrays, only: dens,ruro,hro,rhs
+      use mpi_param, only: kstart,kend
+      use ibm_param
+      use outflow_vars, only: qbdn, qbds
+      implicit none
+      integer :: jc,kc,km,kp,jp,jm,ic,ip,im
+      real    :: udx3
+      real    :: ddn1,ddn2,ddn3,dcdn
+      real    :: app,acc,amm,codea,codeb
+      real    :: appj,accj,ammj,dne
+      real    :: alre,udx1q, checksum
+      integer :: kstartp,kendp
+
+      integer :: ie,je,ke,n
+      real :: usaldto,q3e
+
+      if(kstart.eq.1) then
+       kstartp=2
+      else
+       kstartp=kstart
+      endif
+
+      if (kend.eq.n3m) then
+       kendp=n3m-1
+      else
+       kendp=kend
+      end if
+
+      alre=al/pec
+      udx1q=dx1q
+        
+      do kc=kstartp,kendp
+       km=kmv(kc)
+       kp=kpv(kc)
+       amm=am3ssk(kc)
+       acc=ac3ssk(kc)
+       app=ap3ssk(kc)
+!$OMP  PARALLEL DO
+!$OMP& DEFAULT(SHARED)
+!$OMP& PRIVATE(jc,jm,jp,ic,ip,im)
+!$OMP& PRIVATE(dq31,dq32,dq33,dcq3,dpx33)
+       do jc=1,n2m
+        jm=jmv(jc)
+        jp=jpv(jc)
+        ammj=amscj(jc)
+        accj=acscj(jc)
+        appj=apscj(jc)
+
+        do ic=1,n1m
+         im=imv(ic)
+         ip=ipv(ic)
+ 
+!   diffusion terms
+ 
+        ddn1=(dens(im,jc,kc)-2.0*dens(ic,jc,kc)+dens(ip,jc,kc))*udx1q
+        ddn2=dens(ic,jp,kc)*appj+dens(ic,jc,kc)*accj+dens(ic,jm,kc)*ammj
+        ddn3=dens(ic,jc,kp)*app+dens(ic,jc,kc)*acc+dens(ic,jc,km)*amm
+        dcdn=ddn2+ddn3+ddn1
+
+        rhs(ic,jc,kc)=(ga*hro(ic,jc,kc)+ro*ruro(ic,jc,kc) &
+                          +alre*dcdn)*dt 
+
+        ruro(ic,jc,kc)=hro(ic,jc,kc)
+
+         enddo
+        enddo
+       enddo
+
+!RO    Outflow special conditions
+!RO    LOWER WALL
+
+        if (kstart.eq.1) then
+        kc=1
+        kp=kc+1
+        codea = dx3q/(g3zc(kp)*g3zm(kc))
+        codeb = dx3q/(g3zc(kc)*g3zm(kc))
+
+        do jc=1,n2m
+         jp=jpv(jc)
+         jm=jmv(jc)
+         do ic=1,n1m
+          ip=ipv(ic)
+          im=imv(ic)
+ 
+!  conduction terms
+ 
+          ddn1=(dens(ip,jc,kc)-dens(ic,jc,kc)*2.+dens(im,jc,kc))*udx1q
+
+          ddn2=dens(ic,jp,kc)*apscj(jc) &
+               +dens(ic,jc,kc)*acscj(jc) &
+               +dens(ic,jm,kc)*amscj(jc)
+
+          ddn3=((dens(ic,jc,kp)-dens(ic,jc,kc))*codea   -  &
+                 (dens(ic,jc,kc)-qbds(ic,jc) )*codeb*2. )
+ 
+          dcdn=ddn2+ddn3+ddn1
+
+        rhs(ic,jc,kc)=(ga*hro(ic,jc,kc)+ro*ruro(ic,jc,kc)+alre*dcdn)*dt
+        ruro(ic,jc,kc)=hro(ic,jc,kc)
+
+        end do
+        end do
+        end if
+
+!RO    UPPER WALL
+
+       if (kend.eq.n3m) then
+        
+        kc=n3m
+        kp=kc+1
+        km=kc-1
+        codea = dx3q/(g3zc(kp)*g3zm(kc))
+        codeb = dx3q/(g3zc(kc)*g3zm(kc))
+
+        do jc=1,n2m
+         jp=jpv(jc)
+         jm=jmv(jc)
+         do ic=1,n1m
+          ip=ipv(ic)
+          im=imv(ic)
+!
+!   second deriv
+!
+         ddn1=(dens(ip,jc,kc)-dens(ic,jc,kc)*2.+dens(im,jc,kc))*udx1q
+
+         ddn2=dens(ic,jp,kc)*apscj(jc) &
+              +dens(ic,jc,kc)*acscj(jc) &
+              +dens(ic,jm,kc)*amscj(jc)
+
+         ddn3=((qbdn(ic,jc)-dens(ic,jc,kc))*codea*2. - &
+               (dens(ic,jc,kc)-dens(ic,jc,km))*codeb ) 
+ 
+          dcdn=ddn2+ddn3+ddn1
+
+         rhs(ic,jc,kc)=(ga*hro(ic,jc,kc)+ro*ruro(ic,jc,kc)+alre*dcdn)*dt
+         ruro(ic,jc,kc)=hro(ic,jc,kc)
+
+          end do
+         end do 
+        end if
+      
+
+       
+         usaldto = 1./aldto
+         do n=1,npunfx(4)
+           ic=indgeo(4,n,1)
+           jc=indgeo(4,n,2)
+           kc=indgeo(4,n,3)
+           ie=indgeoe(4,n,1)
+           je=indgeoe(4,n,2)
+           ke=indgeoe(4,n,3)
+           dne=((al*dt+aldto)*dens(ie,je,ke)-al*dt*dnbo(n))*usaldto
+!
+!      External boundaries
+!
+           rhs(ic,jc,kc) = -dens(ic,jc,kc) + dne*distb(4,n) &
+             +(1.-distb(4,n))*temb(n)
+           dnbo(n)= dens(ie,je,ke)
+         end do
+
+
+      call SolveImpVYZ_X
+      call SolveImpVXZ_Y
+      call SolveImpTemp_Z
+
+      return
+      end

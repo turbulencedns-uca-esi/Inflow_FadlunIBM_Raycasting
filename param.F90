@@ -1,0 +1,188 @@
+!===========================================================
+! Declaration of global variables
+!***********************************************************      
+      module param
+        implicit none
+!==========================================================			
+!       read from input file bou.in
+!==========================================================
+        integer   :: n1, n2, n3
+        integer   :: n1mh
+        integer   :: nsst, nwrit, nread, ntst, ireset
+        real      :: tout,tmax
+        real      :: alx3,strr,str3
+        integer   :: istr,istr3
+        integer   :: inslwn, inslws
+        real      :: vel3uw,vel3lw,vel1uw,vel1lw
+        real      :: rext,rext2
+        real      :: dt,resid,cflmax
+        integer   :: starea,tsta
+        real      :: dtmax,cfllim 
+        integer   :: nson,idtv
+        integer   :: imovie, iray, infig
+        real   :: tframe, cou, v3in, walltimemax
+        character*50  stlfx
+
+!=================================================
+!       end of input file
+!=================================================
+        real :: time
+!******* Grid parameters**************************
+        real :: dx2,dx3,dx1
+        real :: dx2q,dx3q,dx1q
+!        
+        real, allocatable, dimension(:) :: xc,xm
+        real, allocatable, dimension(:) :: yc,ym,g2yc,g2ym
+        real, allocatable, dimension(:) :: zz,zm,g3zc,g3zm
+!====================================================
+!******* QUANTITIES FOR DERIVATIVES******************
+        real, allocatable, dimension(:) :: udx2c,udx2m
+        real, allocatable, dimension(:) :: udx3c,udx3m
+!==========================================================
+!******* Grid indices**************************************
+        integer, allocatable, dimension(:) :: imv,ipv
+        integer, allocatable, dimension(:) :: jmv,jpv
+        integer, allocatable, dimension(:) :: jpc,jmc
+        integer, allocatable, dimension(:) :: imhv
+        integer, allocatable, dimension(:) :: jmhv
+        integer, allocatable, dimension(:) :: kmc,kpc,kmv,kpv,kup,kum
+!===========================================================
+!******* Metric coefficients *******************************
+        real, allocatable, dimension(:) :: ap2j,ac2j,am2j
+        real, allocatable, dimension(:) :: ap3j,ac3j,am3j
+        real, allocatable, dimension(:) :: apscj,acscj,amscj
+
+        real, allocatable, dimension(:) :: ap3ck,ac3ck,am3ck
+        real, allocatable, dimension(:) :: ap3sk,ac3sk,am3sk
+        real, allocatable, dimension(:) :: ap3ssk,ac3ssk,am3ssk
+!============================================================
+!******* Variables for FFTW and Poisson solver****************
+        real, allocatable, dimension(:) :: trigx1
+        real, allocatable, dimension(:) :: ak2,ap
+        real, allocatable, dimension(:) :: ak1,ao
+        real, allocatable, dimension(:) :: amphj,apphj,acphj
+        real, allocatable, dimension(:) :: amphk,acphk,apphk
+        integer*8 :: fwd_plan,bck_plan
+
+
+!===========================================================
+!******* Other variables ***********************************
+        integer  :: n2m, n3m, n1m
+        real :: ren,pec,pra
+        real :: pi
+        real :: al,ga,ro,aldto
+        real :: beta
+        real :: qqmax,qqtot
+        real :: re
+        real :: anusslow,anussupp
+        integer :: ntime
+        real, dimension(1:3) :: vmax
+        real, dimension(1:3) :: gam,rom,alm
+        logical :: ismaster = .false.
+        logical :: flagmov = .false.
+              
+      end module param
+      
+!************* End of param module******************************
+!===============================================================
+!******* 2D arrays, dynamically allocated by each process*******
+      module local_arrays
+      use param
+        implicit none
+        real,allocatable,dimension(:,:,:) :: vx,vy,vz,dens
+        real,allocatable,dimension(:,:,:) :: pr,rhs,hro
+        real,allocatable,dimension(:,:,:) :: ru1,ru2,ru3,ruro
+        real,allocatable,dimension(:,:,:) :: qcap
+        real,allocatable,dimension(:,:,:) :: dph,dq
+      end module local_arrays
+
+!===============================================================
+      module stat_arrays
+       implicit none
+       real,allocatable, dimension(:,:) :: vx_me,vx_rms 
+       real,allocatable, dimension(:,:) :: vy_me,vz_me,vy_rms,vz_rms 
+       integer :: timeint_cdsp
+      end module stat_arrays
+!=====================================================       
+      module stat2_param
+       implicit none
+       integer :: idprobe1,idprobe2
+       integer :: idslab1,idslab2,idslab3,idslab4,idslab5
+       integer :: jprobe1,jprobe2,jprobe3
+       real :: probez1,probez2,prober1,prober2,prober3,slabdumpz
+      end module stat2_param
+!=====================================================       
+      module mpih
+        implicit none
+        include 'mpif.h'
+        integer :: myid, numtasks, ierr
+        integer, parameter :: master=0
+        integer :: MDP = MPI_DOUBLE_PRECISION
+        integer :: STATUS(MPI_STATUS_SIZE,4)
+        integer :: req(1:4)
+        integer(kind=MPI_OFFSET_KIND) :: disp, offset
+      end module mpih
+      
+      module mpi_param
+        implicit none
+        integer :: istart,iend,jstart,jend, kstart,kend
+        integer :: jstartp,jendp
+        integer :: di,dj,dk,mydata,mydatam
+        integer :: djp
+        integer, allocatable, dimension(:) :: offseti,offsetj,offsetk
+        integer, allocatable, dimension(:) :: offsetjp
+        integer, allocatable, dimension(:) :: counti,countj,countk
+        integer, allocatable, dimension(:) :: countjp
+        integer, allocatable, dimension(:) :: countf
+        integer(8), allocatable, dimension(:) :: offsetf 
+      end module mpi_param
+!====================================================
+      module lapack_blas
+        implicit none
+        double precision, allocatable, dimension(:) :: wr
+        double precision, allocatable, dimension(:,:) :: zmm,zmmt
+ 
+      end module lapack_blas
+!====================================================
+      module outflow_vars
+        implicit none
+        real :: qinf, qout
+        real, allocatable, dimension(:,:) :: qb1s, qb1n
+        real, allocatable, dimension(:,:) :: dqb1s, dqb1n
+        real, allocatable, dimension(:,:) :: qb2s, qb2n
+        real, allocatable, dimension(:,:) :: dqb2s, dqb2n
+        real, allocatable, dimension(:,:) :: qb3s, qb3n
+        real, allocatable, dimension(:,:) :: dqb3s, dqb3n
+        real, allocatable, dimension(:,:) :: qbds, qbdn
+        real, allocatable, dimension(:,:) :: dqbds, dqbdn
+        real, allocatable, dimension(:,:) :: dvxx2o, dvyx2o
+        real, allocatable, dimension(:,:) :: dvzx2o,ddnx2o
+
+      end module outflow_vars
+
+!====================================================
+      module ibm_param
+        use param
+        implicit none
+        integer :: npunt,npunr,npunz,mpun,npund
+        integer :: nbfx,mpugeo
+        integer :: niix, nifx, njix, njfx, nkix, nkfx
+        parameter (mpun=2084352)
+        parameter (mpugeo=45000)
+        real,allocatable,dimension(:,:,:) :: forclo
+        real,dimension(mpugeo,9) :: xyzbfx
+        real,dimension(mpugeo,3) :: barfx, nxyzfx
+        real,dimension(mpugeo) :: areafx
+        real, dimension(4,mpun) :: vbfx, vbifx
+        real, allocatable, dimension(:,:) :: plth1, plth2
+        real, allocatable, dimension(:,:) :: kpllo,kplup
+        integer,dimension(4,mpun,3) :: indgeo, indgeoe, indgeoee
+        integer,dimension(4) :: npunifx,npunfx
+        real,dimension(4,mpun) :: distb
+        integer, dimension(4,mpun):: ntribfx
+        real,dimension(mpun) :: vxbo,vybo,vzbo,dnbo
+        real, dimension(mpun) :: temb
+
+      end module ibm_param
+!====================================================
+
