@@ -17,8 +17,8 @@
        kstartp=kstart
       endif
 
-      if (kend.eq.n3m) then
-       kendp=n3m-1
+      if (kend.eq.nzm) then
+       kendp=nzm-1
       else
        kendp=kend
       end if
@@ -32,11 +32,11 @@
 !$OMP& DEFAULT(SHARED)
 !$OMP& PRIVATE(jc,jmm,jpp,jp,im,ip)
 !$OMP& PRIVATE(h31,h32,h33)
-       do jc=1,n2m
+       do jc=1,nym
         jmm=jmv(jc)
         jpp=jpv(jc)
         jp=jc+1
-        do ic=1,n1m
+        do ic=1,nxm
          imm=imv(ic)
          ipp=ipv(ic)
 
@@ -61,14 +61,14 @@
 !$OMP  END PARALLEL DO
       enddo
 
-      if(kend.eq.n3m) then
-       kc=n3m
+      if(kend.eq.nzm) then
+       kc=nzm
        kmm=kc-1
-       do jc=1,n2m
+       do jc=1,nym
         jmm=jmv(jc)
         jpp=jpv(jc)
         jp=jc+1
-        do ic=1,n1m
+        do ic=1,nxm
          imm=imv(ic)
          ipp=ipv(ic)
          
@@ -95,11 +95,11 @@
       if(kstart.eq.1) then
        kc=1
        kp=kc+1
-       do jc=1,n2m
+       do jc=1,nym
         jmm=jmv(jc)
         jpp=jpv(jc)
         jp=jc+1
-        do ic=1,n1m
+        do ic=1,nxm
          imm=imv(ic)
          ipp=ipv(ic)
       h31=(vx(ipp,jc,kc)*(dens(ipp,jc,kc)+dens(ic,jc,kc))- &

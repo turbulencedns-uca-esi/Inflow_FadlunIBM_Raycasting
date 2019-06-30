@@ -13,9 +13,9 @@
 !$OMP  PARALLEL DO
 !$OMP& DEFAULT(SHARED)
 !$OMP& PRIVATE(jc,ic,jp,ip,dqcap)
-        do jc=1,n2m
+        do jc=1,nym
           jp=jpv(jc)
-            do ic=1,n1m
+            do ic=1,nxm
               ip=ipv(ic)
               dqcap= (vx(ip,jc,kc)-vx(ic,jc,kc))*dx1 &
                     +(vy(ic,jp,kc)-vy(ic,jc,kc))*dx2 &

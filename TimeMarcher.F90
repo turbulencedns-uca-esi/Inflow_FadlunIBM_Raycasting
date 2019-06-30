@@ -39,28 +39,28 @@
         call ExplicitTermsTemp
 
         call ImplicitAndUpdateVX
-        call update_lower_ghost(n1,n2,vx)
+        call update_lower_ghost(nx,ny,vx)
 
         call ImplicitAndUpdateVY
         call ImplicitAndUpdateVZ
 
-        call update_upper_ghost(n1,n2,vz)
+        call update_upper_ghost(nx,ny,vz)
         
         call CalcLocalDivergence
         call SolvePressureCorrection
 
-        call update_both_ghosts(n1+1,n2,dph,kstart,kend)
+        call update_both_ghosts(nx+1,ny,dph,kstart,kend)
         
         call CorrectVelocity 
         call CorrectPressure 
 
-        call update_both_ghosts(n1,n2,vx,kstart,kend)
-        call update_both_ghosts(n1,n2,vy,kstart,kend)
-        call update_both_ghosts(n1,n2,vz,kstart,kend)
-        call update_lower_ghost(n1,n2,pr)
+        call update_both_ghosts(nx,ny,vx,kstart,kend)
+        call update_both_ghosts(nx,ny,vy,kstart,kend)
+        call update_both_ghosts(nx,ny,vz,kstart,kend)
+        call update_lower_ghost(nx,ny,pr)
  
         call ImplicitAndUpdateTemp
-        call update_both_ghosts(n1,n2,dens,kstart,kend)
+        call update_both_ghosts(nx,ny,dens,kstart,kend)
 
         call UpdateIOBCs 
 

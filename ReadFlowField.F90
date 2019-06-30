@@ -19,7 +19,7 @@
       real ::  aaa
       character*70 :: filcnw2
       integer :: ihist,is,ie
-      integer :: n1o,n2o,n3o,n3om
+      integer :: nxo,nyo,nzo,nzom
       integer :: istro3,j,i,k,kstarto,kendo
       integer (kind=MPI_ADDRESS_KIND) :: extent,lb
       real :: stro3
@@ -35,7 +35,7 @@
       filcnw2 = 'continua_grid.dat'
       open(13,file=filcnw2,status='unknown')
       rewind(13)                                                      
-      read(13,*) n1o,n2o,n3o
+      read(13,*) nxo,nyo,nzo
       read(13,*) aaa,time
       read(13,*) istro3,stro3
       close(13)
@@ -43,24 +43,24 @@
       
       call MPI_BARRIER(MPI_COMM_WORLD,ierr)
 !EP   Bcasting old grid information and time
-      call MPI_BCAST(n1o,1,MPI_INTEGER,0,MPI_COMM_WORLD,ierr)
-      call MPI_BCAST(n2o,1,MPI_INTEGER,0,MPI_COMM_WORLD,ierr)
-      call MPI_BCAST(n3o,1,MPI_INTEGER,0,MPI_COMM_WORLD,ierr)
+      call MPI_BCAST(nxo,1,MPI_INTEGER,0,MPI_COMM_WORLD,ierr)
+      call MPI_BCAST(nyo,1,MPI_INTEGER,0,MPI_COMM_WORLD,ierr)
+      call MPI_BCAST(nzo,1,MPI_INTEGER,0,MPI_COMM_WORLD,ierr)
       call MPI_BCAST(istro3,1,MPI_INTEGER,0,MPI_COMM_WORLD,ierr)
       call MPI_BCAST(stro3,1,MDP,0,MPI_COMM_WORLD,ierr)
       call MPI_BCAST(time,1,MDP,0,MPI_COMM_WORLD,ierr)
       
 !EP   Check whether grid specifications have been updated
-      if(n2o.ne.n2.or.n3o.ne.n3.or.n1o.ne.n1 &
+      if(nyo.ne.ny.or.nzo.ne.nz.or.nxo.ne.nx &
        .or.istro3.ne.istr3.or.stro3.ne.str3) then
       if(myid.eq.0) write(*,*) "Interpolating new grid"
-      if(n1.gt.n1o*2.or.n2.gt.n2o*2.or.n3.gt.n3o*2) then
+      if(nx.gt.nxo*2.or.ny.gt.nyo*2.or.nz.gt.nzo*2) then
       if(myid.eq.0) write(*,*) "New grid resolution can not be more",&
        " than twice the old resolution"
       call MPI_ABORT(MPI_COMM_WORLD,1,ierr)
       endif
 
-      n3om = n3o - 1
+      nzom = nzo - 1
       
       intinfo(1) = istro3
       intinfo(2) = stro3
@@ -68,78 +68,78 @@
       call MPI_BARRIER(MPI_COMM_WORLD,ierr)
       allocate(countko(0:numtasks-1))
 
-      call block(n3o-1, numtasks, myid, kstarto, kendo, countko) 
+      call block(nzo-1, numtasks, myid, kstarto, kendo, countko) 
 
       kstartog = max(kstarto-ghosts,1)
-      kendog   = min(kendo+ghosts,n3om)
+      kendog   = min(kendo+ghosts,nzom)
       
       lb=0
       call MPI_TYPE_GET_EXTENT(MPI_DOUBLE_PRECISION,lb,extent,ierr)
 
 !EP   vx
-      allocate(vxold(1:n1o,1:n2o,kstartog-1:kendog+1))
+      allocate(vxold(1:nxo,1:nyo,kstartog-1:kendog+1))
 
-      call mpi_read_continua(n1o,n2o,n3o,kstartog,kendog,1, &
-       vxold(1:n1o,1:n2o,kstartog-1:kendog+1))
+      call mpi_read_continua(nxo,nyo,nzo,kstartog,kendog,1, &
+       vxold(1:nxo,1:nyo,kstartog-1:kendog+1))
 
       if(myid.eq.numtasks-1) then
-      do j=1,n2o
-      do i=1,n1o
-      vxold(i,j,n3o) = 0.0
+      do j=1,nyo
+      do i=1,nxo
+      vxold(i,j,nzo) = 0.0
       enddo
       enddo
       endif
 
-      call interp(vxold,vx(1:n1,1:n2,kstart:kend),n1o,n2o,n3o, &
+      call interp(vxold,vx(1:nx,1:ny,kstart:kend),nxo,nyo,nzo, &
        istro3,stro3,1,kstartog,kendog)
 
       deallocate(vxold)
 
 !EP   vy
-      allocate(vyold(1:n1o,1:n2o,kstartog-1:kendog+1))
+      allocate(vyold(1:nxo,1:nyo,kstartog-1:kendog+1))
 
-      call mpi_read_continua(n1o,n2o,n3o,kstartog,kendog,2, &
-       vyold(1:n1o,1:n2o,kstartog-1:kendog+1))
+      call mpi_read_continua(nxo,nyo,nzo,kstartog,kendog,2, &
+       vyold(1:nxo,1:nyo,kstartog-1:kendog+1))
 
       if(myid.eq.numtasks-1) then
-      do j=1,n2o
-      do i=1,n1o
-      vyold(i,j,n3o) = 0.0
+      do j=1,nyo
+      do i=1,nxo
+      vyold(i,j,nzo) = 0.0
       enddo
       enddo
       endif
 
-      call interp(vyold,vy(1:n1,1:n2,kstart:kend),n1o,n2o,n3o, &
+      call interp(vyold,vy(1:nx,1:ny,kstart:kend),nxo,nyo,nzo, &
        istro3,stro3,2,kstartog,kendog)
 
       deallocate(vyold)
 
 !EP   vz
-      allocate(vzold(1:n1o,1:n2o,kstartog-1:kendog+1))
+      allocate(vzold(1:nxo,1:nyo,kstartog-1:kendog+1))
 
-      call mpi_read_continua(n1o,n2o,n3o,kstartog,kendog,3, &
-       vzold(1:n1o,1:n2o,kstartog-1:kendog+1))
+      call mpi_read_continua(nxo,nyo,nzo,kstartog,kendog,3, &
+       vzold(1:nxo,1:nyo,kstartog-1:kendog+1))
 
       if(myid.eq.numtasks-1) then
-      do j=1,n2o
-      do i=1,n1o
-      vzold(i,j,n3o) = 0.0
+      do j=1,nyo
+      do i=1,nxo
+      vzold(i,j,nzo) = 0.0
       enddo
       enddo
       endif
 
-      call interp(vzold,vz(1:n1,1:n2,kstart:kend),n1o,n2o,n3o, &
+      call interp(vzold,vz(1:nx,1:ny,kstart:kend),nxo,nyo,nzo, &
        istro3,stro3,3,kstartog,kendog)
 
       deallocate(vzold)
 
 !EP   dens
-      allocate(densold(1:n1o,1:n2o,kstartog-1:kendog+1))
+      allocate(densold(1:nxo,1:nyo,kstartog-1:kendog+1))
 
-      call mpi_read_continua(n1o,n2o,n3o,kstartog,kendog,3, &
-       densold(1:n1o,1:n2o,kstartog-1:kendog+1))
+      call mpi_read_continua(nxo,nyo,nzo,kstartog,kendog,3, &
+       densold(1:nxo,1:nyo,kstartog-1:kendog+1))
 
-      call interp(densold,dens(1:n1,1:n2,kstart:kend),n1o,n2o,n3o, &
+      call interp(densold,dens(1:nx,1:ny,kstart:kend),nxo,nyo,nzo, &
        istro3,stro3,3,kstartog,kendog)
 
       deallocate(densold)
@@ -147,11 +147,11 @@
       else
 
 !EP   One to one HDF read
-      call mpi_read_continua(n1,n2,n3,kstart,kend,1,vx)
-      call mpi_read_continua(n1,n2,n3,kstart,kend,2,vy)
-      call mpi_read_continua(n1,n2,n3,kstart,kend,3,vz)
-      call mpi_read_continua(n1,n2,n3,kstart,kend,4,pr)
-      call mpi_read_continua(n1,n2,n3,kstart,kend,5,dens)
+      call mpi_read_continua(nx,ny,nz,kstart,kend,1,vx)
+      call mpi_read_continua(nx,ny,nz,kstart,kend,2,vy)
+      call mpi_read_continua(nx,ny,nz,kstart,kend,3,vz)
+      call mpi_read_continua(nx,ny,nz,kstart,kend,4,pr)
+      call mpi_read_continua(nx,ny,nz,kstart,kend,5,dens)
 
       endif
 !RO   Outflow variables
@@ -159,24 +159,24 @@
       if(kstart.eq.1) call read_inflow_vars
 
 
-      if(kend.eq.n3m) call read_outflow_vars
+      if(kend.eq.nzm) call read_outflow_vars
 
-      call MPI_BCAST(qb1s,n1*n2,MDP,0,MPI_COMM_WORLD,ierr)
-      call MPI_BCAST(qb2s,n1*n2,MDP,0,MPI_COMM_WORLD,ierr)
-      call MPI_BCAST(qb3s,n1*n2,MDP,0,MPI_COMM_WORLD,ierr)
-      call MPI_BCAST(qb1n,n1*n2,MDP,numtasks-1,MPI_COMM_WORLD,ierr)
-      call MPI_BCAST(qb2n,n1*n2,MDP,numtasks-1,MPI_COMM_WORLD,ierr)
-      call MPI_BCAST(qb3n,n1*n2,MDP,numtasks-1,MPI_COMM_WORLD,ierr)
-      call MPI_BCAST(dqb1n,n1*n2,MDP,numtasks-1,MPI_COMM_WORLD,ierr)
-      call MPI_BCAST(dqb2n,n1*n2,MDP,numtasks-1,MPI_COMM_WORLD,ierr)
-      call MPI_BCAST(dqb3n,n1*n2,MDP,numtasks-1,MPI_COMM_WORLD,ierr)
+      call MPI_BCAST(qb1s,nx*ny,MDP,0,MPI_COMM_WORLD,ierr)
+      call MPI_BCAST(qb2s,nx*ny,MDP,0,MPI_COMM_WORLD,ierr)
+      call MPI_BCAST(qb3s,nx*ny,MDP,0,MPI_COMM_WORLD,ierr)
+      call MPI_BCAST(qb1n,nx*ny,MDP,numtasks-1,MPI_COMM_WORLD,ierr)
+      call MPI_BCAST(qb2n,nx*ny,MDP,numtasks-1,MPI_COMM_WORLD,ierr)
+      call MPI_BCAST(qb3n,nx*ny,MDP,numtasks-1,MPI_COMM_WORLD,ierr)
+      call MPI_BCAST(dqb1n,nx*ny,MDP,numtasks-1,MPI_COMM_WORLD,ierr)
+      call MPI_BCAST(dqb2n,nx*ny,MDP,numtasks-1,MPI_COMM_WORLD,ierr)
+      call MPI_BCAST(dqb3n,nx*ny,MDP,numtasks-1,MPI_COMM_WORLD,ierr)
 
       if(myid.eq.numtasks-1) then
-       do j=1,n2
-        do i=1,n1
-         vx(i,j,n3) = 0.0
-         vy(i,j,n3) = 0.0
-         vz(i,j,n3) = qb3n(i,j)
+       do j=1,ny
+        do i=1,nx
+         vx(i,j,nz) = 0.0
+         vy(i,j,nz) = 0.0
+         vz(i,j,nz) = qb3n(i,j)
         enddo
        enddo
       endif

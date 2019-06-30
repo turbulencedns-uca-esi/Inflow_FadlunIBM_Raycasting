@@ -36,8 +36,8 @@
        kstartp=kstart
       end if
 
-      if (kend.eq.n3m) then
-       kendp=n3m-1
+      if (kend.eq.nzm) then
+       kendp=nzm-1
       else
        kendp=kend
       end if
@@ -55,7 +55,7 @@
        ammj=am3j(jc)
        accj=ac3j(jc)
        appj=ap3j(jc)
-       do ic=1,n1m
+       do ic=1,nxm
         im=imv(ic)
         ip=ipv(ic)
 
@@ -89,13 +89,13 @@
 !$OMP& DEFAULT(SHARED)
 !$OMP& PRIVATE(jc,jm,jp,ic,ip,im)
 !$OMP& PRIVATE(d11vx,d22vx,d33vx,dcvx,dpx11)
-       do jc=2,n2m-1
+       do jc=2,nym-1
         jm=jmv(jc)
         jp=jpv(jc)
         ammj=am3j(jc)
         accj=ac3j(jc)
         appj=ap3j(jc)
-         do ic=1,n1m
+         do ic=1,nxm
          im=imv(ic)
          ip=ipv(ic)
 
@@ -116,12 +116,12 @@
          enddo
        enddo
 !$OMP  END PARALLEL DO
-       jc=n2m
+       jc=nym
        jm=jc-1
        ammj=am3j(jc)
        accj=ac3j(jc)
        appj=ap3j(jc)
-       do ic=1,n1m
+       do ic=1,nxm
         im=imv(ic)
         ip=ipv(ic)
 
@@ -154,7 +154,7 @@
 !RO    LOWER WALL
         jc=1
         jp=jc+1
-        do ic=1,n1m
+        do ic=1,nxm
          ip=ipv(ic)
          im=imv(ic)
 
@@ -174,10 +174,10 @@
         end do
 
 
-        do jc=2,n2m-1
+        do jc=2,nym-1
          jp=jpv(jc)
          jm=jmv(jc)
-         do ic=1,n1m
+         do ic=1,nxm
           ip=ipv(ic)
           im=imv(ic)
 
@@ -197,9 +197,9 @@
         end do
 
 !RO     Upper Wall
-        jc=n2m
+        jc=nym
         jm=jc-1
-        do ic=1,n1m
+        do ic=1,nxm
 
           ip=ipv(ic)
           im=imv(ic)
@@ -221,9 +221,9 @@
 
 !RO    OUTFLOW
 
-       if (kend.eq.n3m) then
+       if (kend.eq.nzm) then
         
-        kc=n3m
+        kc=nzm
         kp=kc+1
         km=kc-1
         codea = dx3q/(g3zc(kp)*g3zm(kc))
@@ -231,7 +231,7 @@
       
          jc=1
          jp=jc+1
-         do ic=1,n1m
+         do ic=1,nxm
           ip=ipv(ic)
           im=imv(ic)
           d11vx=(vx(ip,jc,kc)-vx(ic,jc,kc)*2.+vx(im,jc,kc))*udx1q
@@ -246,10 +246,10 @@
           ru1(ic,jc,kc)=dq(ic,jc,kc)
         end do
 
-        do jc=2,n2m-1
+        do jc=2,nym-1
            jp=jpv(jc)
            jm=jmv(jc)
-           do ic=1,n1m
+           do ic=1,nxm
               ip=ipv(ic)
               im=imv(ic)
               d11vx=(vx(ip,jc,kc)-vx(ic,jc,kc)*2.+vx(im,jc,kc))*udx1q
@@ -268,9 +268,9 @@
           end do
          end do 
       
-         jc=n2m
+         jc=nym
          jm=jc-1
-           do ic=1,n1m
+           do ic=1,nxm
               ip=ipv(ic)
               im=imv(ic)
 
@@ -290,7 +290,7 @@
             ru1(ic,jc,kc)=dq(ic,jc,kc)
           end do
 
-        end if     ! kend.eq.n3m
+        end if     ! kend.eq.nzm
 
         usaldto = 1./aldto
         do n=1,npunfx(1)
@@ -314,7 +314,7 @@
       call SolveImpVXZ_Y
       call SolveImpVX_Z
       
-      vx(n1,:,:) = vx(1,:,:)
+      vx(nx,:,:) = vx(1,:,:)
      
       return
       end

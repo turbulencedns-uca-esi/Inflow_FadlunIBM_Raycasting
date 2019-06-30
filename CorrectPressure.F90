@@ -31,13 +31,13 @@
 !$OMP  PARALLEL DO
 !$OMP& DEFAULT(NONE)
 !$OMP& PRIVATE(jc,jm,jp,ic,im,ip)
-        do jc=1,n2m
+        do jc=1,nym
           jm=jmv(jc)
           jp=jpv(jc)
           ammj=amphj(jc)
           accj=acphj(jc)
           appj=apphj(jc)
-          do ic=1,n1m
+          do ic=1,nxm
             im=imv(ic)
             ip=ipv(ic)
             pr(ic,jc,kc)=pr(ic,jc,kc)+dph(ic,jc,kc)-be*( &

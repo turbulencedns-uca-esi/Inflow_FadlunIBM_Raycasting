@@ -23,11 +23,11 @@
       kc=k
       if(kc.lt.1) then
       kc=1
-      elseif(kc.gt.n3) then
-      kc=n3
+      elseif(kc.gt.nz) then
+      kc=nz
       endif
-        do j=1,n2
-           do i=1,n1
+        do j=1,ny
+           do i=1,nx
            vx(i,j,k) = 0.0d0
            vy(i,j,k)=0.0d0
            vz(i,j,k)=0.0d0
@@ -39,12 +39,12 @@
       kc=k
       if(kc.lt.1) then
       kc=1
-      elseif(kc.gt.n3) then
-      kc=n3
+      elseif(kc.gt.nz) then
+      kc=nz
       endif
       if((kc.gt.240).and.(kc.lt.280)) then
       do j=1,30
-       do i=1,n1
+       do i=1,nx
         dens(i,j,k)=1.0
        end do
       end do

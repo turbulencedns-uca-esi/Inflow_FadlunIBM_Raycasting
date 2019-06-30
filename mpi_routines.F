@@ -27,16 +27,16 @@ c=================================================
       if(.not. allocated(countk)) allocate(countk(0:numtasks-1))
 
 !EP   For PERIODIC pressure solver
-      call block(n2+1, numtasks, myid, jstartp, jendp, countjp)
+      call block(ny+1, numtasks, myid, jstartp, jendp, countjp)
       djp=jendp-jstartp+1
 
-      call block(n1+1, numtasks, myid, istart, iend, counti)
+      call block(nx+1, numtasks, myid, istart, iend, counti)
       di=iend-istart+1
 
-      call block(n2m, numtasks, myid, jstart, jend, countj)
+      call block(nym, numtasks, myid, jstart, jend, countj)
       dj=jend-jstart+1
       
-      call block(n3m, numtasks, myid, kstart, kend, countk)
+      call block(nzm, numtasks, myid, kstart, kend, countk)
       dk=kend-kstart+1
 
 #ifdef DEBUG
@@ -79,10 +79,10 @@ c=================================================
       end do
       
       !-------For MPI-IO--------------------------------
-      mydata= n2*dk*n1
-      mydatam = n2m*dk*n1m
+      mydata= ny*dk*nx
+      mydatam = nym*dk*nxm
 
-      if(myid .eq. numtasks-1) mydata = n2*(dk+1)*n1
+      if(myid .eq. numtasks-1) mydata = ny*(dk+1)*nx
       
       if(.not. allocated(countf)) allocate(countf(0:numtasks-1))
       if(.not. allocated(offsetf)) allocate(offsetf(0:numtasks-1))
@@ -99,16 +99,16 @@ c=================================================
       
       end subroutine mpi_workdistribution 
 c===============================================
-      subroutine update_both_ghosts(n1,n2,q1,ks,ke)
+      subroutine update_both_ghosts(nx,ny,q1,ks,ke)
       use mpih
       implicit none
       integer, intent(in) :: ks,ke
-      real,intent(inout) :: q1(n1,n2,ks-1:ke+1)
-      integer,intent(in) :: n1,n2
+      real,intent(inout) :: q1(nx,ny,ks-1:ke+1)
+      integer,intent(in) :: nx,ny
       integer :: mydata
       integer :: my_down, my_up,tag
       
-      mydata= n1*n2
+      mydata= nx*ny
       
       my_down=myid-1
       
@@ -134,16 +134,16 @@ c===============================================
 
       end subroutine update_both_ghosts
 c=========================================
-      subroutine update_upper_ghost(n1,n2,q1)
+      subroutine update_upper_ghost(nx,ny,q1)
       use mpih
       use mpi_param, only: kstart,kend,dk
       implicit none
-      real,intent(inout) :: q1(n1,n2,kstart-1:kend+1)
-      integer,intent(in) :: n1,n2
+      real,intent(inout) :: q1(nx,ny,kstart-1:kend+1)
+      integer,intent(in) :: nx,ny
       integer :: mydata
       integer :: my_down, my_up,tag
        
-      mydata= n1*n2
+      mydata= nx*ny
       
       my_down= myid-1
       
@@ -164,16 +164,16 @@ c=========================================
      
       end subroutine update_upper_ghost
 c=========================================
-      subroutine update_lower_ghost(n1,n2,q1)
+      subroutine update_lower_ghost(nx,ny,q1)
       use mpih
       use mpi_param, only: kstart,kend,dk
       implicit none
-      real,intent(inout) :: q1(n1,n2,kstart-1:kend+1)
-      integer,intent(in) :: n1,n2
+      real,intent(inout) :: q1(nx,ny,kstart-1:kend+1)
+      integer,intent(in) :: nx,ny
       integer :: mydata
       integer :: my_down, my_up,tag
        
-      mydata= n1*n2
+      mydata= nx*ny
       
       my_down= myid-1
       
@@ -290,15 +290,15 @@ c================================================
    
       ndims = 3
 
-      dims(1)=n1
-      dims(2)=n2
-      dims(3)=n3m
+      dims(1)=nx
+      dims(2)=ny
+      dims(3)=nzm
 
       call h5screate_simple_f(ndims, dims, 
      &                        filespace, hdf_error)
 
-      data_count(1) = n1
-      data_count(2) = n2
+      data_count(1) = nx
+      data_count(2) = ny
       data_count(3) = kend-kstart+1
 
       data_offset(1) = 0
@@ -331,7 +331,7 @@ c================================================
       call h5pset_dxpl_mpio_f(plist_id, H5FD_MPIO_COLLECTIVE_F,
      &                        hdf_error)
        call h5dwrite_f(dset_dn, H5T_NATIVE_DOUBLE,
-     &   dens(1:n1,1:n2,kstart:kend), dims, 
+     &   dens(1:nx,1:ny,kstart:kend), dims, 
      &   hdf_error, file_space_id = slabspace, mem_space_id = memspace, 
      &   xfer_prp = plist_id)
       call h5pclose_f(plist_id, hdf_error)
@@ -367,7 +367,7 @@ c================================================
       call h5pset_dxpl_mpio_f(plist_id, H5FD_MPIO_COLLECTIVE_F,
      &                        hdf_error)
        call h5dwrite_f(dset_pr, H5T_NATIVE_DOUBLE,
-     &   pr(1:n1,1:n2,kstart:kend), dims, 
+     &   pr(1:nx,1:ny,kstart:kend), dims, 
      &   hdf_error, file_space_id = slabspace, mem_space_id = memspace, 
      &   xfer_prp = plist_id)
       call h5pclose_f(plist_id, hdf_error)
@@ -403,7 +403,7 @@ c================================================
       call h5pset_dxpl_mpio_f(plist_id, H5FD_MPIO_COLLECTIVE_F,
      &                        hdf_error)
        call h5dwrite_f(dset_vx, H5T_NATIVE_DOUBLE,
-     &   vx(1:n1,1:n2,kstart:kend), dims, 
+     &   vx(1:nx,1:ny,kstart:kend), dims, 
      &   hdf_error, file_space_id = slabspace, mem_space_id = memspace, 
      &   xfer_prp = plist_id)
       call h5pclose_f(plist_id, hdf_error)
@@ -439,7 +439,7 @@ c================================================
       call h5pset_dxpl_mpio_f(plist_id, H5FD_MPIO_COLLECTIVE_F,
      &                        hdf_error)
        call h5dwrite_f(dset_vy, H5T_NATIVE_DOUBLE,
-     &   vy(1:n1,1:n2,kstart:kend), dims, 
+     &   vy(1:nx,1:ny,kstart:kend), dims, 
      &   hdf_error, file_space_id = slabspace, mem_space_id = memspace, 
      &   xfer_prp = plist_id)
       call h5pclose_f(plist_id, hdf_error)
@@ -475,7 +475,7 @@ c================================================
       call h5pset_dxpl_mpio_f(plist_id, H5FD_MPIO_COLLECTIVE_F,
      &                        hdf_error)
        call h5dwrite_f(dset_vz, H5T_NATIVE_DOUBLE,
-     &   vz(1:n1,1:n2,kstart:kend), dims, 
+     &   vz(1:nx,1:ny,kstart:kend), dims, 
      &   hdf_error, file_space_id = slabspace, mem_space_id = memspace, 
      &   xfer_prp = plist_id)
       call h5pclose_f(plist_id, hdf_error)
@@ -488,8 +488,8 @@ c================================================
       if (myid .eq. 0) then
        open(13,file='continua_grid.dat',status='unknown')
        rewind(13)                                                      
-       write(13,*) n1,n2,n3
-       write(13,*) rext,time
+       write(13,*) nx,ny,nz
+       write(13,*) xlen,time
        write(13,*) istr3,str3
        close(13)
       endif
@@ -498,13 +498,13 @@ c================================================
       
 c================================================
       
-      subroutine mpi_read_continua(n1o,n2o,n3o,ks,ke,intvar,qua)
+      subroutine mpi_read_continua(nxo,nyo,nzo,ks,ke,intvar,qua)
       use mpih
       use param
       use hdf5
       implicit none
-      integer, intent(in) :: ks,ke,n2o,n1o,n3o
-      real, dimension(1:n1o,1:n2o,ks-1:ke+1)::qua
+      integer, intent(in) :: ks,ke,nyo,nxo,nzo
+      real, dimension(1:nxo,1:nyo,ks-1:ke+1)::qua
 
       integer hdf_error
 
@@ -555,13 +555,13 @@ c================================================
    
       ndims = 3
 
-      dims(1)=n1o
-      dims(2)=n2o
-      dims(3)=n3o-1
+      dims(1)=nxo
+      dims(2)=nyo
+      dims(3)=nzo-1
 
 
-      data_count(1) = n1o
-      data_count(2) = n2o
+      data_count(1) = nxo
+      data_count(2) = nyo
       data_count(3) = ke-ks+1
 
       data_offset(1) = 0
@@ -591,7 +591,7 @@ c================================================
       call h5pset_dxpl_mpio_f(plist_id, H5FD_MPIO_COLLECTIVE_F,
      &                        hdf_error)
        call h5dread_f(dset_qua, H5T_NATIVE_DOUBLE,
-     &   qua(1:n1o,1:n2o,ks:ke), dims, 
+     &   qua(1:nxo,1:nyo,ks:ke), dims, 
      &   hdf_error, file_space_id = slabspace, mem_space_id = memspace, 
      &   xfer_prp = plist_id)
       call h5pclose_f(plist_id, hdf_error)

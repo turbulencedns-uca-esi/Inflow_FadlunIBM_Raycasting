@@ -20,18 +20,18 @@
       integer imh
       real check_sum
       real alf1, bet1
-      real, dimension(n2m) :: apph,amph
-      real, dimension(n2,n3):: hmn, yfisl
-      real, dimension(n3,n2):: hmnt,vmn
-      real amphT(n2m-1),apphT(n2m-1),acphT(n2m),appph(n2m-2),fphj(n2m)
+      real, dimension(nym) :: apph,amph
+      real, dimension(ny,nz):: hmn, yfisl
+      real, dimension(nz,ny):: hmnt,vmn
+      real amphT(nym-1),apphT(nym-1),acphT(nym),appph(nym-2),fphj(nym)
       real acphT_b
       real,allocatable,dimension(:,:,:) :: dpht
-      integer info,phpiv(n2m)
-      real     xr(n1m)
-      complex  xa(n1mh)
+      integer info,phpiv(nym)
+      real     xr(nxm)
+      complex  xa(nxmh)
       real mck2
 
-      call AllocateReal3DArray(dpht,istart,iend,1,n2,1,n3)
+      call AllocateReal3DArray(dpht,istart,iend,1,ny,1,nz)
 
       dpht=0.d0
 
@@ -39,46 +39,46 @@
       bet1 = 0.0d0
 
       do k=kstart,kend
-       do j=1,n2m
-        do i=1,n1m
+       do j=1,nym
+        do i=1,nxm
          xr(i)=dph(i,j,k)
         end do
 
         call dfftw_execute_dft_r2c(fwd_plan,xr,xa)
 
-        do i=1,n1mh
-         dph(i,j,k)=real(xa(i)/n1m)
+        do i=1,nxmh
+         dph(i,j,k)=real(xa(i)/nxm)
         end do
 
-        do i=1,n1mh
-         dph(i+n1mh,j,k)=aimag(xa(i)/n1m)
+        do i=1,nxmh
+         dph(i+nxmh,j,k)=aimag(xa(i)/nxm)
         end do
        end do
       end do
 
 
 
-       call PackZ_UnpackX(n1,n2,n3, &
-             dph(1:n1+1,1:n2,kstart:kend), &
-             dpht(istart:iend,1:n2,1:n3))
+       call PackZ_UnpackX(nx,ny,nz, &
+             dph(1:nx+1,1:ny,kstart:kend), &
+             dpht(istart:iend,1:ny,1:nz))
 
 
       do i=istart,iend
-!     do i=1,n1+1
+!     do i=1,nx+1
 
        imh=imhv(i)
 
-       do j=1,n2m
-        do k=1,n3m
+       do j=1,nym
+        do k=1,nzm
          yfisl(j,k)=dpht(i,j,k)
         end do
        end do
 
 !****************************************************************
-       call DGEMM('n','t',n2m,n3m,n3m,alf1,yfisl,n2,zmmt,n3,bet1,hmn,n2)
+       call DGEMM('n','t',nym,nzm,nzm,alf1,yfisl,ny,zmmt,nz,bet1,hmn,ny)
 
-       do k = 1, n3m
-        do j = 1, n2m
+       do k = 1, nzm
+        do j = 1, nym
          acphT_b=1.0/( acphj(j)-ak1(imh) + wr(k))
          acphT(j) = 1.0d0
          apph(j)= apphj(j)*acphT_b
@@ -86,24 +86,24 @@
          fphj(j) = hmn(j,k)*acphT_b
         end do
 
-        amphT=amph(2:n2m)
-        apphT=apph(1:(n2m-1))
+        amphT=amph(2:nym)
+        apphT=apph(1:(nym-1))
    
-        call dgttrf(n2m, amphT, acphT, apphT, appph, phpiv, info)
-        call dgttrs('N', n2m, 1, amphT, acphT, apphT, appph, phpiv, &
-                     fphj, n2m, info)
+        call dgttrf(nym, amphT, acphT, apphT, appph, phpiv, info)
+        call dgttrs('N', nym, 1, amphT, acphT, apphT, appph, phpiv, &
+                     fphj, nym, info)
 
-        do j = 1,n2m
+        do j = 1,nym
           vmn(k,j) = fphj(j)
         end do
        end do
 
-       call DGEMM('n','n',n3m,n2m,n3m,alf1,zmm,n3,vmn,n3,bet1,hmnt,n3)
+       call DGEMM('n','n',nzm,nym,nzm,alf1,zmm,nz,vmn,nz,bet1,hmnt,nz)
 
 !****************************************************************
 
-        do j=1,n2m
-         do k=1,n3m
+        do j=1,nym
+         do k=1,nzm
            dpht(i,j,k)=hmnt(k,j)
          end do
         end do
@@ -112,9 +112,9 @@
 
 !********** Transpose back to original***************************
 
-       call PackX_UnpackZ(n1,n2,n3, &
-             dpht(istart:iend,1:n2,1:n3), &
-             dph(1:n1+1,1:n2,kstart:kend))
+       call PackX_UnpackZ(nx,ny,nz, &
+             dpht(istart:iend,1:ny,1:nz), &
+             dph(1:nx+1,1:ny,kstart:kend))
 
 
 
@@ -123,15 +123,15 @@
 !   from wave number space to physical space
 
       do k=kstart,kend
-       do j=1,n2m
-        do i=1,n1mh
-         xa(i)=cmplx(dph(i,j,k),dph(i+n1mh,j,k))
+       do j=1,nym
+        do i=1,nxmh
+         xa(i)=cmplx(dph(i,j,k),dph(i+nxmh,j,k))
         end do
       
 
         call dfftw_execute_dft_c2r(bck_plan,xa,xr)
 
-        do i=1,n1m
+        do i=1,nxm
          dph(i,j,k)=xr(i)
         end do
        end do

@@ -27,10 +27,10 @@
 !$OMP& DEFAULT(SHARED)
 !$OMP& PRIVATE(j,i,jp,ip,qcf)
 !$OMP& REDUCTION(max: cflm)
-        do j=1,n2m
+        do j=1,nym
           jp=j+1
           udx2=udx2m(j)
-          do i=1,n1m
+          do i=1,nxm
             ip=i+1
             qcf=( abs((vx(i,j,k)+vx(ip,j,k))*0.5d0* dx1) &
                  +abs((vy(i,j,k)+vy(i,jp,k))*0.5d0*udx2) &

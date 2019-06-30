@@ -39,7 +39,7 @@
         ammj=am3j(jc)
         accj=ac3j(jc)
         appj=ap3j(jc)
-        do ic=1,n1m
+        do ic=1,nxm
          im=imv(ic)
          ip=ipv(ic)
 
@@ -66,13 +66,13 @@
 !$OMP& DEFAULT(SHARED)
 !$OMP& PRIVATE(jc,jm,jp,ic,ip,im)
 !$OMP& PRIVATE(dvz1,dvz2,dvz3,dcvz,dpx33)
-        do jc=2,n2m-1
+        do jc=2,nym-1
           jm=jmv(jc)
           jp=jpv(jc)
           ammj=am3j(jc)
           accj=ac3j(jc)
           appj=ap3j(jc)
-            do ic=1,n1m
+            do ic=1,nxm
              im=imv(ic)
              ip=ipv(ic)
              dvz1=(vz(im,jc,kc)-2.0*vz(ic,jc,kc)+vz(ip,jc,kc))*udx1q
@@ -91,12 +91,12 @@
        
 !RO   Upper wall
 
-      jc=n2m
+      jc=nym
       jm=jc-1
       ammj=am3j(jc)
       accj=ac3j(jc)
       appj=ap3j(jc)
-      do ic=1,n1m
+      do ic=1,nxm
        im=imv(ic)
        ip=ipv(ic)
        dvz1=(vz(im,jc,kc)-2.0*vz(ic,jc,kc)+vz(ip,jc,kc))*udx1q

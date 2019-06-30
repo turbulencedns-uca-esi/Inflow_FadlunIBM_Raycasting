@@ -5,37 +5,37 @@
       use local_arrays, only : rhs
       use mpi_param, only: kstart,kend
       implicit none
-      integer :: jc,kc,ic,jpiv(n2m),info
+      integer :: jc,kc,ic,jpiv(nym),info
       real :: betadx
-      real, dimension(n2):: amjl,apjl,acjl,fjl
-      real :: amjT(n2m-1),acjT(n2m),apjT(n2m-1),appj(n2-3)
+      real, dimension(ny):: amjl,apjl,acjl,fjl
+      real :: amjT(nym-1),acjT(nym),apjT(nym-1),appj(ny-3)
 
       betadx=beta*al
 
-      do jc=1,n2m
+      do jc=1,nym
        apjl(jc)=-ap3j(jc)*betadx
        acjl(jc)=1.0-ac3j(jc)*betadx
        amjl(jc)=-am3j(jc)*betadx
       end do
 
-      amjT=amjl(2:n2m)
-      apjT=apjl(1:(n2m-1))
-      acjT=acjl(1:n2m)
+      amjT=amjl(2:nym)
+      apjT=apjl(1:(nym-1))
+      acjT=acjl(1:nym)
       
-      call dgttrf(n2m,amjT,acjT,apjT,appj,jpiv,info)
+      call dgttrf(nym,amjT,acjT,apjT,appj,jpiv,info)
 
       do kc=kstart,kend
 !$OMP  PARALLEL DO
 !$OMP& DEFAULT(SHARED)
 !$OMP& PRIVATE(jc,ic,fjl)
-       do ic=1,n1m
-        do jc=1,n2m
+       do ic=1,nxm
+        do jc=1,nym
          fjl(jc)=rhs(ic,jc,kc)
         enddo
 
-        call dgttrs('N',n2m,1,amjT,acjT,apjT,appj,jpiv,fjl,n2m,info)
+        call dgttrs('N',nym,1,amjT,acjT,apjT,appj,jpiv,fjl,nym,info)
 
-        do jc=1,n2m
+        do jc=1,nym
          rhs(ic,jc,kc) = fjl(jc)  
         enddo
        end do

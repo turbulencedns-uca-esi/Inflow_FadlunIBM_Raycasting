@@ -17,8 +17,8 @@
        kstartp=kstart
       end if
 
-      if (kend.eq.n3m) then
-       kendp=n3m-1
+      if (kend.eq.nzm) then
+       kendp=nzm-1
       else
        kendp=kend
       end if
@@ -31,10 +31,10 @@
 !$OMP& DEFAULT(SHARED)
 !$OMP& PRIVATE(jc,jm,jp,ic,im,ip)
 !$OMP& PRIVATE(h21,h22,h23)
-       do jc=2,n2m
+       do jc=2,nym
         jm=jc-1
         jp=jc+1
-        do ic=1,n1m
+        do ic=1,nxm
          im=imv(ic)
          ip=ipv(ic)
  
@@ -64,9 +64,9 @@
        kmm=kmv(kc)
        kpp=kpv(kc)
        kp=kc+1
-       do jc=2,n2m
+       do jc=2,nym
         jm=jmv(jc)
-        do ic=1,n1m
+        do ic=1,nxm
          h23=((vz(ic,jc,kp)+vz(ic,jm,kp))*(vy(ic,jc,kpp)+vy(ic,jc,kc)) &
              -(vz(ic,jc,kc)+vz(ic,jm,kc))*(vy(ic,jc,kc)+vy(ic,jc,kmm)) &
              )*udx3m(kc)*0.25
@@ -80,11 +80,11 @@
 !
 !  OUTFLOW
 !       
-      if(kend.eq.n3m) then
-      kc=n3m
+      if(kend.eq.nzm) then
+      kc=nzm
       kmm=kc-1
-      do jc=2,n2m
-      do ic=1,n1m
+      do jc=2,nym
+      do ic=1,nxm
       jm=jmv(jc)
       h23=( qb2n(ic,jc)*(qb3n(ic,jc)+qb3n(ic,jm)) &
          -(vz(ic,jc,kc)+vz(ic,jm,kc))*(vy(ic,jc,kc)+vy(ic,jc,kmm)) &
@@ -99,9 +99,9 @@
       if(kstart.eq.1) then
       kc=1
       kp=kc+1
-      do jc=2,n2m
+      do jc=2,nym
       jm=jmv(jc)
-      do ic=1,n1m
+      do ic=1,nxm
       h23= &
          ( (vz(ic,jc,kp)+vz(ic,jm,kp))*(vy(ic,jc,kc)+vy(ic,jc,kp))*0.5 &
           -qb2s(ic,jc)*(qb3s(ic,jc)+qb3s(ic,jm)))*udx3m(kc)*0.5 

@@ -7,7 +7,7 @@
       implicit none
       integer :: jc,kc,km,kp,jp,jm,ic,ip,im
       real    :: udx3
-      real    :: ddn1,ddn2,ddn3,dcdn
+      real    :: ddnx,ddny,ddnz,dcdn
       real    :: app,acc,amm,codea,codeb
       real    :: appj,accj,ammj,dne
       real    :: alre,udx1q, checksum
@@ -22,8 +22,8 @@
        kstartp=kstart
       endif
 
-      if (kend.eq.n3m) then
-       kendp=n3m-1
+      if (kend.eq.nzm) then
+       kendp=nzm-1
       else
        kendp=kend
       end if
@@ -41,23 +41,23 @@
 !$OMP& DEFAULT(SHARED)
 !$OMP& PRIVATE(jc,jm,jp,ic,ip,im)
 !$OMP& PRIVATE(dq31,dq32,dq33,dcq3,dpx33)
-       do jc=1,n2m
+       do jc=1,nym
         jm=jmv(jc)
         jp=jpv(jc)
         ammj=amscj(jc)
         accj=acscj(jc)
         appj=apscj(jc)
 
-        do ic=1,n1m
+        do ic=1,nxm
          im=imv(ic)
          ip=ipv(ic)
  
 !   diffusion terms
  
-        ddn1=(dens(im,jc,kc)-2.0*dens(ic,jc,kc)+dens(ip,jc,kc))*udx1q
-        ddn2=dens(ic,jp,kc)*appj+dens(ic,jc,kc)*accj+dens(ic,jm,kc)*ammj
-        ddn3=dens(ic,jc,kp)*app+dens(ic,jc,kc)*acc+dens(ic,jc,km)*amm
-        dcdn=ddn2+ddn3+ddn1
+        ddnx=(dens(im,jc,kc)-2.0*dens(ic,jc,kc)+dens(ip,jc,kc))*udx1q
+        ddny=dens(ic,jp,kc)*appj+dens(ic,jc,kc)*accj+dens(ic,jm,kc)*ammj
+        ddnz=dens(ic,jc,kp)*app+dens(ic,jc,kc)*acc+dens(ic,jc,km)*amm
+        dcdn=ddny+ddnz+ddnx
 
         rhs(ic,jc,kc)=(ga*hro(ic,jc,kc)+ro*ruro(ic,jc,kc) &
                           +alre*dcdn)*dt 
@@ -77,25 +77,25 @@
         codea = dx3q/(g3zc(kp)*g3zm(kc))
         codeb = dx3q/(g3zc(kc)*g3zm(kc))
 
-        do jc=1,n2m
+        do jc=1,nym
          jp=jpv(jc)
          jm=jmv(jc)
-         do ic=1,n1m
+         do ic=1,nxm
           ip=ipv(ic)
           im=imv(ic)
  
 !  conduction terms
  
-          ddn1=(dens(ip,jc,kc)-dens(ic,jc,kc)*2.+dens(im,jc,kc))*udx1q
+          ddnx=(dens(ip,jc,kc)-dens(ic,jc,kc)*2.+dens(im,jc,kc))*udx1q
 
-          ddn2=dens(ic,jp,kc)*apscj(jc) &
+          ddny=dens(ic,jp,kc)*apscj(jc) &
                +dens(ic,jc,kc)*acscj(jc) &
                +dens(ic,jm,kc)*amscj(jc)
 
-          ddn3=((dens(ic,jc,kp)-dens(ic,jc,kc))*codea   -  &
+          ddnz=((dens(ic,jc,kp)-dens(ic,jc,kc))*codea   -  &
                  (dens(ic,jc,kc)-qbds(ic,jc) )*codeb*2. )
  
-          dcdn=ddn2+ddn3+ddn1
+          dcdn=ddny+ddnz+ddnx
 
         rhs(ic,jc,kc)=(ga*hro(ic,jc,kc)+ro*ruro(ic,jc,kc)+alre*dcdn)*dt
         ruro(ic,jc,kc)=hro(ic,jc,kc)
@@ -106,33 +106,33 @@
 
 !RO    UPPER WALL
 
-       if (kend.eq.n3m) then
+       if (kend.eq.nzm) then
         
-        kc=n3m
+        kc=nzm
         kp=kc+1
         km=kc-1
         codea = dx3q/(g3zc(kp)*g3zm(kc))
         codeb = dx3q/(g3zc(kc)*g3zm(kc))
 
-        do jc=1,n2m
+        do jc=1,nym
          jp=jpv(jc)
          jm=jmv(jc)
-         do ic=1,n1m
+         do ic=1,nxm
           ip=ipv(ic)
           im=imv(ic)
 !
 !   second deriv
 !
-         ddn1=(dens(ip,jc,kc)-dens(ic,jc,kc)*2.+dens(im,jc,kc))*udx1q
+         ddnx=(dens(ip,jc,kc)-dens(ic,jc,kc)*2.+dens(im,jc,kc))*udx1q
 
-         ddn2=dens(ic,jp,kc)*apscj(jc) &
+         ddny=dens(ic,jp,kc)*apscj(jc) &
               +dens(ic,jc,kc)*acscj(jc) &
               +dens(ic,jm,kc)*amscj(jc)
 
-         ddn3=((qbdn(ic,jc)-dens(ic,jc,kc))*codea*2. - &
+         ddnz=((qbdn(ic,jc)-dens(ic,jc,kc))*codea*2. - &
                (dens(ic,jc,kc)-dens(ic,jc,km))*codeb ) 
  
-          dcdn=ddn2+ddn3+ddn1
+          dcdn=ddny+ddnz+ddnx
 
          rhs(ic,jc,kc)=(ga*hro(ic,jc,kc)+ro*ruro(ic,jc,kc)+alre*dcdn)*dt
          ruro(ic,jc,kc)=hro(ic,jc,kc)

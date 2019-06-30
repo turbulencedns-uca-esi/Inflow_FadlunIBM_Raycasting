@@ -18,8 +18,8 @@
        kstartp=kstart
       end if
 
-      if (kend.eq.n3m) then
-       kendp=n3m-1
+      if (kend.eq.nzm) then
+       kendp=nzm-1
       else
        kendp=kend
       end if
@@ -32,10 +32,10 @@
 !$OMP& DEFAULT(SHARED)
 !$OMP& PRIVATE(jc,jm,jp,ic,im,ip)
 !$OMP& PRIVATE(h11,h12,h13)
-       do jc=1,n2m
+       do jc=1,nym
         jm=jmv(jc)
         jp=jpv(jc)
-        do ic=1,n1m
+        do ic=1,nxm
          im=imv(ic)
          ip=ipv(ic)
       
@@ -81,10 +81,10 @@
 !$OMP& DEFAULT(SHARED)
 !$OMP& PRIVATE(jc,jm,jp,ic,im,ip)
 !$OMP& PRIVATE(h11,h12,h13)
-       do jc=1,n2m
+       do jc=1,nym
         jm=jmv(jc)
         jp=jpv(jc)
-        do ic=1,n1m
+        do ic=1,nxm
          im=imv(ic)
          ip=ipv(ic)
       
@@ -110,11 +110,11 @@
 ! OUTFLOW Boundary Conditions
 !
 
-      if(kend.eq.n3m) then
-       kc=n3m
+      if(kend.eq.nzm) then
+       kc=nzm
        kmm=kc-1
-       do jc=1,n2m
-        do ic=1,n1m
+       do jc=1,nym
+        do ic=1,nxm
          im=imv(ic)
          h13=(qb1n(ic,jc)*(qb3n(ic,jc)+qb3n(im,jc))  &
           -(vz(ic,jc,kc)+vz(im,jc,kc))*(vx(ic,jc,kc)+vx(ic,jc,kmm)) &
@@ -129,8 +129,8 @@
       if(kstart.eq.1) then
        kc=1
        kp=kc+1
-       do jc=1,n2m
-        do ic=1,n1m
+       do jc=1,nym
+        do ic=1,nxm
          im=imv(ic)
          h13=-(qb1s(ic,jc)*(qb3s(ic,jc)+qb3s(im,jc))  &
              -(vz(ic,jc,kp)+vz(im,jc,kp))*(vx(ic,jc,kc)+vx(ic,jc,kp)) &

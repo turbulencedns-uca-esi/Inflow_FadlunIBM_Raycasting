@@ -27,8 +27,8 @@
       else
        kstartp=kstart
       end if
-      if (kend.eq.n3m) then
-       kendp=n3m-1
+      if (kend.eq.nzm) then
+       kendp=nzm-1
       else
        kendp=kend
       end if
@@ -43,14 +43,14 @@
 !$OMP& DEFAULT(SHARED)
 !$OMP& PRIVATE(jc,jm,jp,ic,ip,im)
 !$OMP& PRIVATE(d11vy,d22vy,d33vy,dcvy,dpx22)
-          do jc=2,n2m
+          do jc=2,nym
            jm=jc-1
            jp=jc+1
            ammj=am2j(jc)
            accj=ac2j(jc)
            appj=ap2j(jc)
            udx2=al*udx2c(jc)
-            do ic=1,n1m
+            do ic=1,nxm
             im=imv(ic)
             ip=ipv(ic)
 
@@ -87,13 +87,13 @@
           kp=kc+1
           codea = dx3q/(g3zc(kp)*g3zm(kc))
           codeb = dx3q/(g3zc(kc)*g3zm(kc))
-          do jc=2,n2m
+          do jc=2,nym
            jp=jc+1
            jm=jc-1
            ammj=am2j(jc)
            accj=ac2j(jc)
            appj=ap2j(jc)
-            do ic=1,n1m
+            do ic=1,nxm
              im=imv(ic)
              ip=ipv(ic)
              d11vy=(vy(ip,jc,kc)-2.*vy(ic,jc,kc)+vy(im,jc,kc))*udx1q
@@ -115,19 +115,19 @@
 !
 !       UPPER WALL
 !
-          if (kend.eq.n3m) then
-          kc=n3m
+          if (kend.eq.nzm) then
+          kc=nzm
           km=kc-1
           kp=kc+1
           codea = dx3q/(g3zc(kp)*g3zm(kc))
           codeb = dx3q/(g3zc(kc)*g3zm(kc))
-            do jc=2,n2m
+            do jc=2,nym
              jm=jc-1
              jp=jc+1
              ammj=am2j(jc)
              accj=ac2j(jc)
              appj=ap2j(jc)
-              do ic=1,n1m
+              do ic=1,nxm
                  im=imv(ic)
                  ip=ipv(ic)
               d11vy=(vy(ip,jc,kc)-2.*vy(ic,jc,kc)+vy(im,jc,kc))*udx1q
@@ -169,7 +169,7 @@
       call SolveImpVY_Y
       call SolveImpVY_Z
 
-      vy(:,n2,:) = 0.0d0
+      vy(:,ny,:) = 0.0d0
       vy(:,1,:) = 0.0d0
 
      

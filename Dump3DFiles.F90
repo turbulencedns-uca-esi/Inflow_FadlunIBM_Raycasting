@@ -52,26 +52,26 @@
 
 !RO   Form the name of the file
 
-      filnam1 = 'dati/dn_'//ipfi//'.h5'
-      filnam2 = 'dati/qv_'//ipfi//'.h5'
-      filnam3 = 'dati/pr_'//ipfi//'.h5'
-      filnam4 = 'dati/ke_'//ipfi//'.h5'
-      filnam5 = 'dati/vx_'//ipfi//'.h5'
-      filnam6 = 'dati/vy_'//ipfi//'.h5'
-      filnam7 = 'dati/vz_'//ipfi//'.h5'
+      filnam1 = 'movie/dn_'//ipfi//'.h5'
+      filnam2 = 'movie/qv_'//ipfi//'.h5'
+      filnam3 = 'movie/pr_'//ipfi//'.h5'
+      filnam4 = 'movie/ke_'//ipfi//'.h5'
+      filnam5 = 'movie/vx_'//ipfi//'.h5'
+      filnam6 = 'movie/vy_'//ipfi//'.h5'
+      filnam7 = 'movie/vz_'//ipfi//'.h5'
 
 !RO   Set offsets and element counts
    
       ndims = 3
 
-      dims(1)=n1m
-      dims(2)=n2m
-      dims(3)=n3m
+      dims(1)=nxm
+      dims(2)=nym
+      dims(3)=nzm
 
       call h5screate_simple_f(ndims, dims, filespace, hdf_error)
 
-      data_count(1) = n1m
-      data_count(2) = n2m
+      data_count(1) = nxm
+      data_count(2) = nym
       data_count(3) = kend-kstart+1
 
       data_offset(1) = 0
@@ -101,7 +101,7 @@
       call h5pset_dxpl_mpio_f(plist_id, H5FD_MPIO_COLLECTIVE_F, &
                               hdf_error)
       call h5dwrite_f(dset_id,H5T_NATIVE_DOUBLE, & 
-       vx(1:n1m,1:n2m,kstart:kend), dims, & 
+       vx(1:nxm,1:nym,kstart:kend), dims, & 
        hdf_error, file_space_id = slabspace, mem_space_id = memspace, & 
        xfer_prp = plist_id)
       call h5pclose_f(plist_id, hdf_error)
@@ -134,7 +134,7 @@
       call h5pset_dxpl_mpio_f(plist_id, H5FD_MPIO_COLLECTIVE_F, &
                               hdf_error)
       call h5dwrite_f(dset_id,H5T_NATIVE_DOUBLE, & 
-       vy(1:n1m,1:n2m,kstart:kend), dims, & 
+       vy(1:nxm,1:nym,kstart:kend), dims, & 
        hdf_error, file_space_id = slabspace, mem_space_id = memspace, & 
        xfer_prp = plist_id)
       call h5pclose_f(plist_id, hdf_error)
@@ -167,7 +167,7 @@
       call h5pset_dxpl_mpio_f(plist_id, H5FD_MPIO_COLLECTIVE_F, &
                               hdf_error)
       call h5dwrite_f(dset_id,H5T_NATIVE_DOUBLE, & 
-       vz(1:n1m,1:n2m,kstart:kend), dims, & 
+       vz(1:nxm,1:nym,kstart:kend), dims, & 
        hdf_error, file_space_id = slabspace, mem_space_id = memspace, & 
        xfer_prp = plist_id)
       call h5pclose_f(plist_id, hdf_error)
@@ -200,7 +200,7 @@
       call h5pset_dxpl_mpio_f(plist_id, H5FD_MPIO_COLLECTIVE_F, &
                               hdf_error)
       call h5dwrite_f(dset_id,H5T_NATIVE_DOUBLE, & 
-       dens(1:n1m,1:n2m,kstart:kend), dims, & 
+       dens(1:nxm,1:nym,kstart:kend), dims, & 
        hdf_error, file_space_id = slabspace, mem_space_id = memspace, & 
        xfer_prp = plist_id)
       call h5pclose_f(plist_id, hdf_error)

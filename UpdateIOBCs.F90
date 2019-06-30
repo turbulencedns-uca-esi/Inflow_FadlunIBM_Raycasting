@@ -10,9 +10,9 @@
 
 !RO   Inflow/outflow velocities are updated, and mass imbalance is checked
 
-      do j=1,n2m
+      do j=1,nym
         darea=g2ym(j)/dx2/dx1
-        do i=1,n1m
+        do i=1,nxm
           qb1s(i,j) = qb1s(i,j)+dqb1s(i,j)
           qb2s(i,j) = qb2s(i,j)+dqb2s(i,j)
           qb3s(i,j) = qb3s(i,j)+dqb3s(i,j)

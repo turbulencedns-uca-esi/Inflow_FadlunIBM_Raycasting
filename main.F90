@@ -33,9 +33,9 @@
 
       if(ismaster) then
 
-      write(6,112)rext/alx3
-  112 format(//,20x,'R A Y B E N ',//,10x, &
-       '2D Cell with aspect-ratio:  D/H = ',f5.2)
+      write(6,112)xlen/zlen, ylen/zlen
+  112 format(//,20x,'I N F L O W ',//,10x, &
+       '3D Cell with aspect-ratio:  X/Z = ',f5.2,' Y/Z = ',f5.2)
       write(6,142) 
   142 format(//,8x,'Periodic lateral wall boundary condition')
       write(6,202) ren
@@ -65,9 +65,9 @@
       call InitPressureSolver
 
       if(ismaster) then
-      write(6,754)n1,n2,n3                                              
-  754 format(/,5x,'grid resolution: ',' n1= ',i5,' n2= ',i5, &
-       ' n3= ',i5/)                       
+      write(6,754)nx,ny,nz                                              
+  754 format(/,5x,'grid resolution: ',' nx= ',i5,' ny= ',i5, &
+       ' nz= ',i5/)                       
       write(6,755) 1.d0/dx1,1.d0/dx2,1.d0/dx3,dt,ntst                  
   755 format(/,2x,' dx1=',e10.3,' dx2=',e10.3,' dx3=',e10.3,' dt=' &
        ,e10.3,' ntst=',i7,/)
@@ -118,13 +118,13 @@
          call readnormals(mpugeo,nxyzfx,nbfx,stlfx)
 
          nkix = 1
-         nkfx = n3
+         nkfx = nz
          njix = 1
-         njfx = n2
+         njfx = ny
          niix = 1
-         nifx = n1
+         nifx = nx
 
-        call ibgrid3d(0,n1,n2,n3,xc,yc,zz &
+        call ibgrid3d(0,nx,ny,nz,xc,yc,zz &
                        ,mpugeo,nbfx,xyzbfx,nxyzfx,barfx,areafx &
                        ,mpun,mpun,npunifx,npunfx,indgeoee &
                        ,indgeo,indgeoe,distb,0.0,0.0,0.0 &
@@ -179,11 +179,11 @@
        if(ismaster) write(6,*)' nread=0 ---> create initial conditions'
         
        call CreateInitialConditions
-       call update_both_ghosts(n1,n2,pr,kstart,kend)
-       call update_both_ghosts(n1,n2,vx,kstart,kend)
-       call update_both_ghosts(n1,n2,vy,kstart,kend)
-       call update_both_ghosts(n1,n2,vz,kstart,kend)
-       call update_both_ghosts(n1,n2,dens,kstart,kend)
+       call update_both_ghosts(nx,ny,pr,kstart,kend)
+       call update_both_ghosts(nx,ny,vx,kstart,kend)
+       call update_both_ghosts(nx,ny,vy,kstart,kend)
+       call update_both_ghosts(nx,ny,vz,kstart,kend)
+       call update_both_ghosts(nx,ny,dens,kstart,kend)
 
        ntime=0                                                         
        time=0.d0
@@ -194,11 +194,11 @@
        if(ismaster) write(6,*)' nread=1 ---> read initial conditions '
 
        call ReadFlowField
-       call update_both_ghosts(n1,n2,pr,kstart,kend)
-       call update_both_ghosts(n1,n2,vx,kstart,kend)
-       call update_both_ghosts(n1,n2,vy,kstart,kend)
-       call update_both_ghosts(n1,n2,vz,kstart,kend)
-       call update_both_ghosts(n1,n2,dens,kstart,kend)
+       call update_both_ghosts(nx,ny,pr,kstart,kend)
+       call update_both_ghosts(nx,ny,vx,kstart,kend)
+       call update_both_ghosts(nx,ny,vy,kstart,kend)
+       call update_both_ghosts(nx,ny,vz,kstart,kend)
+       call update_both_ghosts(nx,ny,dens,kstart,kend)
 
        tmax = tmax + time
        

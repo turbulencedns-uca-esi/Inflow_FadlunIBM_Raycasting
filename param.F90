@@ -6,15 +6,15 @@
 !==========================================================			
 !       read from input file bou.in
 !==========================================================
-        integer   :: n1, n2, n3
-        integer   :: n1mh
+        integer   :: nx, ny, nz
+        integer   :: nxmh
         integer   :: nsst, nwrit, nread, ntst, ireset
         real      :: tout,tmax
-        real      :: alx3,strr,str3
+        real      :: zlen,strr,str3
         integer   :: istr,istr3
         integer   :: inslwn, inslws
         real      :: vel3uw,vel3lw,vel1uw,vel1lw
-        real      :: rext,rext2
+        real      :: xlen,ylen
         real      :: dt,resid,cflmax
         integer   :: starea,tsta
         real      :: dtmax,cfllim 
@@ -67,7 +67,7 @@
 
 !===========================================================
 !******* Other variables ***********************************
-        integer  :: n2m, n3m, n1m
+        integer  :: nym, nzm, nxm
         real :: ren,pec,pra
         real :: pi
         real :: al,ga,ro,aldto

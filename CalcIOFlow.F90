@@ -10,7 +10,7 @@
       real dvxx2, dvyx2, dvzx2,ddnx2
       real area, darea,jwidt
       real qout2, qoutf, cor,areasub
-      real velin(n1,n2),normf
+      real velin(nx,ny),normf
 
 !RO    B.C. for x1 and x2 velocity at the inflow    
 !RO    For time being, velocity =0
@@ -24,10 +24,10 @@
       normf=4.0/(jwidt*jwidt)
 
 
-      do j=1,n2m
+      do j=1,nym
        if((ym(j).gt.0.0).and.(ym(j).lt.jwidt)) then
 !       if((rm(j).gt.-jwidt).and.(rm(j).lt.jwidt)) then
-        do i=1,n1m
+        do i=1,nxm
 !         velin(i,j)=-v3in*(rm(j)-jwidt)*(rm(j))*normf
 !         velin(i,j)=-v3in*(rm(j)-jwidt)*(rm(j)+jwidt)*normf
         end do
@@ -38,35 +38,35 @@
 
 !RO    B.C. for x3 (wall normal velocity) at inflow
 
-       do j=1,n2m
-        do i=1,n1m
+       do j=1,nym
+        do i=1,nxm
          dqb3s(i,j)= velin(i,j)-qb3s(i,j)
         enddo   
        enddo   
 
 
-!RO   Radiative B.C. at outflow (k=n3m)
+!RO   Radiative B.C. at outflow (k=nzm)
 !RO   A wave equation is solved to try to make the solution as
 !RO   clean as possible. Courant number gives speed of waves.
 
-      if(kend.eq.n3m) then
-      do j=1,n2m
-        do i=1,n1m
+      if(kend.eq.nzm) then
+      do j=1,nym
+        do i=1,nxm
 
 !    radiative b.c. for x1 velocity at the outflow    
-          dvxx2=(qb1n(i,j)-vx(i,j,n3m))*2.*udx3c(n3)
+          dvxx2=(qb1n(i,j)-vx(i,j,nzm))*2.*udx3c(nz)
           dqb1n(i,j)=-dt*(ga*dvxx2+ro*dvxx2o(i,j))*cou
 
 !    radiative b.c. for x2 velocity at the outflow    
-          dvyx2=(qb2n(i,j)-vy(i,j,n3m))*2.*udx3c(n3)
+          dvyx2=(qb2n(i,j)-vy(i,j,nzm))*2.*udx3c(nz)
           dqb2n(i,j)=-dt*(ga*dvyx2+ro*dvyx2o(i,j))*cou
 
 !    radiative b.c. for x3 velocity at the outflow
-          dvzx2=(qb3n(i,j)-vz(i,j,n3m))*udx3c(n3)
+          dvzx2=(qb3n(i,j)-vz(i,j,nzm))*udx3c(nz)
           dqb3n(i,j)=-dt*(ga*dvzx2+ro*dvzx2o(i,j))*cou
 
 !    radiative b.c. for dens velocity at the outflow
-          ddnx2=(qbdn(i,j)-dens(i,j,n3m))*udx3c(n3)
+          ddnx2=(qbdn(i,j)-dens(i,j,nzm))*udx3c(nz)
           dqbdn(i,j)=-dt*(ga*ddnx2+ro*ddnx2o(i,j))*cou
 
 !    save data for next time step
@@ -81,10 +81,10 @@
       enddo   
       end if
 
-      call MPI_BCAST(dqb1n,n1*n2,MDP,numtasks-1,MPI_COMM_WORLD,ierr)
-      call MPI_BCAST(dqb2n,n1*n2,MDP,numtasks-1,MPI_COMM_WORLD,ierr)
-      call MPI_BCAST(dqb3n,n1*n2,MDP,numtasks-1,MPI_COMM_WORLD,ierr)
-      call MPI_BCAST(dqbdn,n1*n2,MDP,numtasks-1,MPI_COMM_WORLD,ierr)
+      call MPI_BCAST(dqb1n,nx*ny,MDP,numtasks-1,MPI_COMM_WORLD,ierr)
+      call MPI_BCAST(dqb2n,nx*ny,MDP,numtasks-1,MPI_COMM_WORLD,ierr)
+      call MPI_BCAST(dqb3n,nx*ny,MDP,numtasks-1,MPI_COMM_WORLD,ierr)
+      call MPI_BCAST(dqbdn,nx*ny,MDP,numtasks-1,MPI_COMM_WORLD,ierr)
 
 
 !RO    Flow is adjusted so that it is globally divergence free
@@ -94,11 +94,11 @@
 !      areasub = 0.
       qout=0.
       qinf=0.
-      do j=1,n2m
-        do i=1,n1m
+      do j=1,nym
+        do i=1,nxm
           darea=g2ym(j)/dx2/dx1
           area = area+darea
-!          areasub=area+darea*(1-forclo(i,j,n3m))
+!          areasub=area+darea*(1-forclo(i,j,nzm))
           qout=qout+dqb3n(i,j)*darea
           qinf=qinf+dqb3s(i,j)*darea
         end do
@@ -109,8 +109,8 @@
       cor=(qinf-qout)/area
       qout2=0.
       qoutf=0.
-      do j=1,n2m
-        do i=1,n1m
+      do j=1,nym
+        do i=1,nxm
          darea=g2ym(j)/dx2/dx1
          area = area+darea
          dqb3n(i,j)=dqb3n(i,j)+cor

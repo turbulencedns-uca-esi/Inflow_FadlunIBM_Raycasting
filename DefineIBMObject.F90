@@ -30,7 +30,7 @@
 !     (BOUNDARY + INNER PART)
 !
 !
-      allocate(forclo(1:n1,1:n2,kstart:kend))
+      allocate(forclo(1:nx,1:ny,kstart:kend))
 
       do l = 1,3 !{ start do over the 3 velocity components
       n=0
@@ -41,17 +41,17 @@
 !     l = 3   Q_3 vel. component
 
       do k=kstart,kend
-       do j=1,n2m
-        do i=1,n1m
+       do j=1,nym
+        do i=1,nxm
          km=kmv(k)
          kp=kpv(k)
          xe=xm(i)
-         ye=ym(j)-rext2/2.0  ! Center object in y
+         ye=ym(j)-ylen/2.0  ! Center object in y
          ze=zm(k)
          zem=zm(km)
          zep=zm(kp)
          if(l.eq.1) xe=xc(i)
-         if(l.eq.2) ye=yc(j)-rext2/2.0
+         if(l.eq.2) ye=yc(j)-ylen/2.0
          if(l.eq.3) then
            ze=zz(k)
            zem=zz(km)

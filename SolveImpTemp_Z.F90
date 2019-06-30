@@ -5,18 +5,18 @@
       use mpih
       use outflow_vars, only: dqbdn, dqbds
       implicit none
-      real, dimension(n3) :: amkl,apkl,ackl,fkl
-      integer :: jc,kc,info,ipkv(n3m),ic
+      real, dimension(nz) :: amkl,apkl,ackl,fkl
+      integer :: jc,kc,info,ipkv(nzm),ic
       real :: betadx
-      real :: amkT(n3m-1),ackT(n3m),apkT(n3m-1),appk(n3-3)
+      real :: amkT(nzm-1),ackT(nzm),apkT(nzm-1),appk(nz-3)
       real :: ugkks, ugkkn
       real,allocatable :: rhst(:,:,:)
 
-      allocate(rhst(1:n3,1:n1,jstart:jend))
+      allocate(rhst(1:nz,1:nx,jstart:jend))
       betadx=beta*al
 
       ugkks = 1./(g3zm(1)*g3zc(1))*dx3q*2.*betadx
-      ugkkn = 1./(g3zm(n3m)*g3zc(n3))*dx3q*2.*betadx
+      ugkkn = 1./(g3zm(nzm)*g3zc(nz))*dx3q*2.*betadx
 
 !$OMP  PARALLEL
 !$OMP  SINGLE
@@ -25,17 +25,17 @@
 !$OMP  SINGLE
 
 
-      do kc=1,n3m
+      do kc=1,nzm
         amkl(kc)=-am3ssk(kc)*betadx
         ackl(kc)=1.0d0-ac3ssk(kc)*betadx
         apkl(kc)=-ap3ssk(kc)*betadx
       enddo
 
-      amkT=amkl(2:n3m)
-      apkT=apkl(1:(n3m-1))
-      ackT=ackl(1:n3m)
+      amkT=amkl(2:nzm)
+      apkT=apkl(1:(nzm-1))
+      ackT=ackl(1:nzm)
 
-      call dgttrf(n3m,amkT,ackT,apkT,appk,ipkv,info)
+      call dgttrf(nzm,amkT,ackT,apkT,appk,ipkv,info)
 
 !$OMP  END SINGLE
 !$OMP  END PARALLEL
@@ -44,17 +44,17 @@
 !$OMP  PARALLEL DO
 !$OMP& DEFAULT(SHARED)
 !$OMP& PRIVATE(ic,kc,ackl_b,fkl,info)
-         do ic=1,n1m
-          do kc=1,n3m
+         do ic=1,nxm
+          do kc=1,nzm
             fkl(kc)=rhst(kc,ic,jc)
           end do
 
           fkl(1) = fkl(1) + dqbds(ic,jc)*ugkks
-          fkl(n3m) = fkl(n3m) + dqbdn(ic,jc)*ugkkn
+          fkl(nzm) = fkl(nzm) + dqbdn(ic,jc)*ugkkn
 
-          call dgttrs('N',n3m,1,amkT,ackT,apkT,appk,ipkv,fkl,n3m,info)
+          call dgttrs('N',nzm,1,amkT,ackT,apkT,appk,ipkv,fkl,nzm,info)
 
-          do kc=1,n3m
+          do kc=1,nzm
             rhst(kc,ic,jc)=fkl(kc)
           end do
          enddo
@@ -67,8 +67,8 @@
 !$OMP  PARALLEL DO
 !$OMP& DEFAULT(SHARED)
 !$OMP& PRIVATE(ic,jc)
-      do jc=1,n2m
-       do ic=1,n1m
+      do jc=1,nym
+       do ic=1,nxm
         dens(ic,jc,kc) = dens(ic,jc,kc) + rhs(ic,jc,kc)
        enddo
       enddo

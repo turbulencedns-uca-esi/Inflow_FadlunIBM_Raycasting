@@ -4,20 +4,20 @@
       use mpi_param
       use outflow_vars
       implicit none
-      real, dimension(n3) :: amkl,apkl,ackl, fkl
-      real :: amkT(n3-1),apkT(n3-1)
-      real :: appk(n3-2)
-      real :: ackT(n3)
+      real, dimension(nz) :: amkl,apkl,ackl, fkl
+      real :: amkT(nz-1),apkT(nz-1)
+      real :: appk(nz-2)
+      real :: ackT(nz)
       integer :: jc,kc,info,ic
-      integer :: ipkv(n3)
+      integer :: ipkv(nz)
       integer :: kendp
       real :: betadx
       real, allocatable, dimension(:,:,:) :: rhst
 
-      allocate(rhst(1:n3,1:n1,jstart:jend))
+      allocate(rhst(1:nz,1:nx,jstart:jend))
 
-      if (kend.eq.n3m) then
-       kendp = n3
+      if (kend.eq.nzm) then
+       kendp = nz
       else
        kendp = kend
       end if
@@ -35,20 +35,20 @@
       amkl(1)=0.d0
       apkl(1)=0.d0
       ackl(1)=1.d0
-      do kc=2,n3m
+      do kc=2,nzm
         amkl(kc)=-am3ck(kc)*betadx
         ackl(kc)=1.0d0-ac3ck(kc)*betadx
         apkl(kc)=-ap3ck(kc)*betadx
       enddo
-      amkl(n3)=0.d0
-      apkl(n3)=0.d0
-      ackl(n3)=1.d0
+      amkl(nz)=0.d0
+      apkl(nz)=0.d0
+      ackl(nz)=1.d0
 
-      amkT=amkl(2:n3)
-      apkT=apkl(1:(n3-1))
-      ackT=ackl(1:n3)
+      amkT=amkl(2:nz)
+      apkT=apkl(1:(nz-1))
+      ackT=ackl(1:nz)
 
-      call dgttrf(n3,amkT,ackT,apkT,appk,ipkv,info)
+      call dgttrf(nz,amkT,ackT,apkT,appk,ipkv,info)
 
 !$OMP  END SINGLE
 !$OMP  END PARALLEL
@@ -57,16 +57,16 @@
 !$OMP  PARALLEL DO
 !$OMP& DEFAULT(SHARED)
 !$OMP& PRIVATE(ic,kc,fkl,ackl_b,info)
-         do ic=1,n1m
+         do ic=1,nxm
           fkl(1)=dqb3s(ic,jc)
-          do kc=2,n3m
+          do kc=2,nzm
            fkl(kc) = rhst(kc,ic,jc)
           enddo
-          fkl(n3)=dqb3n(ic,jc)
+          fkl(nz)=dqb3n(ic,jc)
           
-          call dgttrs('N',n3,1,amkT,ackT,apkT,appk,ipkv,fkl,n3,info)
+          call dgttrs('N',nz,1,amkT,ackT,apkT,appk,ipkv,fkl,nz,info)
 
-         do kc=1,n3m
+         do kc=1,nzm
           rhst(kc,ic,jc)= fkl(kc)
          enddo
 
@@ -80,20 +80,20 @@
 !$OMP  PARALLEL DO
 !$OMP& DEFAULT(SHARED)
 !$OMP& PRIVATE(jc,ic)
-      do jc=1,n2m
-       do ic=1,n1m
+      do jc=1,nym
+       do ic=1,nxm
         vz(ic,jc,kc) = vz(ic,jc,kc) + rhs(ic,jc,kc)
        enddo
       enddo
 !$OMP  END PARALLEL DO
       enddo
 
-      if(kend.eq.n3m) then
+      if(kend.eq.nzm) then
 !$OMP  PARALLEL DO
 !$OMP& DEFAULT(SHARED)
 !$OMP& PRIVATE(jc,ic)
-      do jc=1,n2m
-       do ic=1,n1m
+      do jc=1,nym
+       do ic=1,nxm
         vz(ic,jc,kc) = vz(ic,jc,kc) + dqb3n(ic,jc)
        enddo
       enddo

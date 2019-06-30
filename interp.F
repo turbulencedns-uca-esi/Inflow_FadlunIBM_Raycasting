@@ -1,4 +1,4 @@
-      subroutine interp(arrold,arrnew,n1o,n2o,n3o,
+      subroutine interp(arrold,arrnew,nxo,nyo,nzo,
      & istro3,stro3,intvar,kstarto,kendo)
 ! Trilinear interpolation to new grid for MPI
 ! continua.dat files.
@@ -11,24 +11,24 @@
       implicit none
       integer :: istro3,reqi(16)
       real :: stro3
-      integer,intent(in) :: intvar,n2o,n3o,n1o
+      integer,intent(in) :: intvar,nyo,nzo,nxo
       integer,intent(in) :: kstarto,kendo
  
-      real,intent(out),dimension(1:n1,1:n2,kstart:kend) :: arrnew
-      real,dimension(1:n1o,1:n2o,kstarto-1:kendo+1) :: arrold
-      real,dimension(0:n1o+1) :: tcold,tmold
-      real,dimension(1:n1) :: tcnew,tmnew
-      real,dimension(0:n2o+1) :: rcold,rmold
-      real,dimension(1:n2) :: rcnew,rmnew
-      real,dimension(0:n3o+1) :: zzold,zmold
-      real,dimension(1:n3) :: zznew,zmnew
+      real,intent(out),dimension(1:nx,1:ny,kstart:kend) :: arrnew
+      real,dimension(1:nxo,1:nyo,kstarto-1:kendo+1) :: arrold
+      real,dimension(0:nxo+1) :: tcold,tmold
+      real,dimension(1:nx) :: tcnew,tmnew
+      real,dimension(0:nyo+1) :: rcold,rmold
+      real,dimension(1:ny) :: rcnew,rmnew
+      real,dimension(0:nzo+1) :: zzold,zmold
+      real,dimension(1:nz) :: zznew,zmnew
 
-      real, dimension(0:n1o+1) :: xold
-      real, dimension(0:n2o+1) :: yold
-      real, dimension(0:n3o+1) :: zold
-      real, dimension(1:n1) :: xnew
-      real, dimension(1:n2) :: ynew
-      real, dimension(1:n3) :: znew
+      real, dimension(0:nxo+1) :: xold
+      real, dimension(0:nyo+1) :: yold
+      real, dimension(0:nzo+1) :: zold
+      real, dimension(1:nx) :: xnew
+      real, dimension(1:ny) :: ynew
+      real, dimension(1:nz) :: znew
 
       real :: bn(6),an(8)
 
@@ -39,33 +39,33 @@
       integer :: bici,bifi,bicj,bifj,bick,bifk
 
 !EP   Create old grid
-      call gridnew(n1o,rext,0,1.0,tcold(1:n1o),tmold(1:n1o))
-      call gridnew(n2o,rext2,0,1.0,rcold(1:n2o),rmold(1:n2o))
-      call gridnew(n3o,1.0d0,istro3,stro3,zzold(1:n3o),zmold(1:n3o))
+      call gridnew(nxo,xlen,0,1.0,tcold(1:nxo),tmold(1:nxo))
+      call gridnew(nyo,ylen,0,1.0,rcold(1:nyo),rmold(1:nyo))
+      call gridnew(nzo,1.0d0,istro3,stro3,zzold(1:nzo),zmold(1:nzo))
 
 !EP   2nd order extrapolation of grid
       tcold(0) = 2*tcold(1)-tcold(2)
-      tcold(n1o+1) = 2*tcold(n1o)-tcold(n1o-1)
+      tcold(nxo+1) = 2*tcold(nxo)-tcold(nxo-1)
       tmold(0) = 2*tmold(1)-tmold(2)
-      tmold(n1o+1) = 2*tmold(n1o)-tmold(n1o-1)
+      tmold(nxo+1) = 2*tmold(nxo)-tmold(nxo-1)
 
       rcold(0) = 2*rcold(1)-rcold(2)
-      rcold(n2o+1) = 2*rcold(n2o)-rcold(n2o-1)
+      rcold(nyo+1) = 2*rcold(nyo)-rcold(nyo-1)
       rmold(0) = 2*rmold(1)-rmold(2)
-      rmold(n2o+1) = 2*rmold(n2o)-rmold(n2o-1)
+      rmold(nyo+1) = 2*rmold(nyo)-rmold(nyo-1)
 
       zzold(0) = 2*zzold(1)-zzold(2)
-      zzold(n3o+1) = 2*zzold(n3o)-zzold(n3o-1)
+      zzold(nzo+1) = 2*zzold(nzo)-zzold(nzo-1)
       zmold(0) = 2*zmold(1)-zmold(2)
-      zmold(n3o+1) = 2*zmold(n3o)-zmold(n3o-1)
+      zmold(nzo+1) = 2*zmold(nzo)-zmold(nzo-1)
 
 !EP   Create new grid
-      call gridnew(n1,rext,0,1.0,tcnew,tmnew)
-      call gridnew(n2,rext2,0,1.0,rcnew,rmnew)
-      call gridnew(n3,1.0d0,istr3,str3,zznew,zmnew)
+      call gridnew(nx,xlen,0,1.0,tcnew,tmnew)
+      call gridnew(ny,ylen,0,1.0,rcnew,rmnew)
+      call gridnew(nz,1.0d0,istr3,str3,zznew,zmnew)
       
-      arrold(n1o,:,:) = arrold(1,:,:)
-      arrold(:,n2o,:) = arrold(:,1,:)
+      arrold(nxo,:,:) = arrold(1,:,:)
+      arrold(:,nyo,:) = arrold(:,1,:)
       select case (intvar)
           case (1)
              xold=tcold
@@ -101,33 +101,33 @@
 
 
        if(kstarto.le.1) then
-        do i=1,n1o
-          do j=1,n2o
+        do i=1,nxo
+          do j=1,nyo
             arrold(i,j,0)=2.0*arrold(i,j,1)-arrold(i,j,2)
           enddo
         enddo
        endif
 
-       if(kendo.ge.n3o) then
-        do i=1,n1o
-          do j=1,n2o
-            arrold(i,j,n3o)=2.0*arrold(i,j,n3o-1)-arrold(i,j,n3o-2)
+       if(kendo.ge.nzo) then
+        do i=1,nxo
+          do j=1,nyo
+            arrold(i,j,nzo)=2.0*arrold(i,j,nzo-1)-arrold(i,j,nzo-2)
           enddo
         enddo
        endif
 
 !EP   INTERP
       do k=kstart,kend
-       do j=1,n2
-        do i=1,n1
+       do j=1,ny
+        do i=1,nx
 cc   Find nearest grid value
       bix=xnew(i)
       biy=ynew(j)
       biz=znew(k)
 
-      bifi=n1o-1
-      bici=n1o
-      do l=1,n1o
+      bifi=nxo-1
+      bici=nxo
+      do l=1,nxo
       if(xold(l).ge.bix) then
       bifi=l-1
       bici=l
@@ -136,9 +136,9 @@ cc   Find nearest grid value
       enddo
 10    continue
 
-      bifj=n2o-1
-      bicj=n2o
-      do l=1,n2o
+      bifj=nyo-1
+      bicj=nyo
+      do l=1,nyo
       if(yold(l).ge.biy) then
       bifj=l-1
       bicj=l
@@ -147,9 +147,9 @@ cc   Find nearest grid value
       enddo
 20    continue
 
-      bifk=n3o-1
-      bick=n3o
-      do l=1,n3o
+      bifk=nzo-1
+      bick=nzo
+      do l=1,nzo
       if(zold(l).ge.biz) then
       bifk=l-1
       bick=l
@@ -189,8 +189,8 @@ ccc   Define
       biz1 = zold(bifk) 
       biz2 = zold(bick)
 
-      if(bifi.eq.0) bifi = n1o-1
-      if(bifj.eq.0) bifj = n2o-1
+      if(bifi.eq.0) bifi = nxo-1
+      if(bifj.eq.0) bifj = nyo-1
 
 !EP   Send data
        sfcf = arrold(bifi,bicj,bifk)
@@ -267,29 +267,29 @@ ccc   Define
 
       end
 
-      subroutine gridnew(n,rext,istr,str,rc,rm)
+      subroutine gridnew(n,xlen,istr,str,rc,rm)
       implicit none
-      double precision,intent(in) :: rext,str
+      double precision,intent(in) :: xlen,str
       double precision,dimension(1:n),intent(out) :: rc,rm
       double precision,dimension(1:n) :: etaz
       double precision,dimension(1:n+400) :: etazm
       double precision :: x3,tstr,z2dp,etain,delet,pi
       integer,intent(in) :: n,istr
-      integer :: i,n3mo,nclip
+      integer :: i,nzmo,nclip
 
       if (istr.eq.0) then
         do i=1,n
           x3=real(i-1)/real(n-1)
-          rc(i)=rext*x3
+          rc(i)=xlen*x3
         enddo
        endif
 
       if(istr.eq.6) then
       pi=2.0d0*asin(1.0d0)
       nclip = int(str)
-      n3mo = n+nclip+nclip
-      do i=1,n3mo
-        etazm(i)=+cos(pi*(float(i)-0.5)/float(n3mo))
+      nzmo = n+nclip+nclip
+      do i=1,nzmo
+        etazm(i)=+cos(pi*(float(i)-0.5)/float(nzmo))
       end do
       do i=1,n
         etaz(i)=etazm(i+nclip)
@@ -301,9 +301,9 @@ ccc   Define
       end do
       rc(1) = 0.0
       do i=2,n-1
-        rc(i) = rext*(1.-etaz(i))*0.5
+        rc(i) = xlen*(1.-etaz(i))*0.5
       end do
-      rc(n) = rext
+      rc(n) = xlen
       endif
 
 

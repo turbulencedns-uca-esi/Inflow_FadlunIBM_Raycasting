@@ -2,10 +2,10 @@ c===========================================
       subroutine PackZ_UnpackR(aa,bb)
       use mpih
       use mpi_param
-      use param, only: n2m,n3m,n2,n3,n1
+      use param, only: nym,nzm,ny,nz,nx
       implicit none
-      real, intent(in) :: aa(1:n1,1:n2,kstart:kend)
-      real, intent(out) :: bb(1:n3,1:n1,jstart:jend)
+      real, intent(in) :: aa(1:nx,1:ny,kstart:kend)
+      real, intent(out) :: bb(1:nz,1:nx,jstart:jend)
       real, allocatable :: sbuf(:),rbuf(:)
       integer, allocatable :: aaj(:), aak(:)
       integer, allocatable :: dispj(:), dispk(:)
@@ -17,8 +17,8 @@ c===========================================
       allocate(aak(0:numtasks-1))
 
       do i=0,numtasks-1
-        aaj(i)= dk* countj(i)*n1
-        aak(i)= dj* countk(i)*n1
+        aaj(i)= dk* countj(i)*nx
+        aak(i)= dj* countk(i)*nx
       end do
       
       allocate(dispj(0:numtasks-1))
@@ -31,13 +31,13 @@ c===========================================
         dispk(i)= dispk(i-1) + aak(i-1)
       end do
      
-      if(.not. allocated(sbuf)) allocate(sbuf(0:n1*n2m*dk-1),stat=merr)
+      if(.not. allocated(sbuf)) allocate(sbuf(0:nx*nym*dk-1),stat=merr)
       if(merr .ne. 0) then
         write(6,*)"process  ",myid," failed to allocate memory for sbuf"
         call MPI_Abort(MPI_COMM_WORLD, 1, ierr )
       endif 
       
-      if(.not. allocated(rbuf)) allocate(rbuf(0:n1*n3m*dj-1),stat=merr)
+      if(.not. allocated(rbuf)) allocate(rbuf(0:nx*nzm*dj-1),stat=merr)
       
       if(merr .ne. 0) then
         write(6,*)"process  ",myid," failed to allocate memory for sbuf"
@@ -50,7 +50,7 @@ c===========================================
         offsetr = offsetj(kk)
         do k = kstart,kend
           do j=1,dr
-            do i=1,n1
+            do i=1,nx
               sbuf(nc) = aa(i,j+offsetr,k)
               nc=nc+1
             enddo
@@ -68,7 +68,7 @@ c===========================================
         offsetz = offsetk(kk)
         do k = 1,dz
           do j=jstart,jend
-            do i=1,n1
+            do i=1,nx
               bb(k+offsetz,i,j) = rbuf(nc)
               nc=nc+1
             enddo
@@ -91,10 +91,10 @@ c============================================
       subroutine PackR_UnpackZ(aa,bb)
       use mpih
       use mpi_param
-      use param, only: n2m,n3m,n2,n3,n1
+      use param, only: nym,nzm,ny,nz,nx
       implicit none
-      real, intent(in) :: aa(1:n3,1:n1,jstart:jend)
-      real, intent(out) :: bb(1:n1,1:n2,kstart:kend)
+      real, intent(in) :: aa(1:nz,1:nx,jstart:jend)
+      real, intent(out) :: bb(1:nx,1:ny,kstart:kend)
       real, allocatable :: sbuf(:),rbuf(:)
       integer, allocatable :: aaj(:), aak(:)
       integer, allocatable :: dispj(:), dispk(:) 
@@ -106,8 +106,8 @@ c============================================
       allocate(aak(0:numtasks-1))
 
       do i=0,numtasks-1
-        aaj(i)= dk* countj(i)*n1
-        aak(i)= dj* countk(i)*n1
+        aaj(i)= dk* countj(i)*nx
+        aak(i)= dj* countk(i)*nx
       end do
        
       allocate(dispj(0:numtasks-1))
@@ -120,14 +120,14 @@ c============================================
         dispk(i)= dispk(i-1) + aak(i-1)
       end do
       
-      if(.not. allocated(rbuf)) allocate(rbuf(0:n1*n2m*dk-1),stat=merr)
+      if(.not. allocated(rbuf)) allocate(rbuf(0:nx*nym*dk-1),stat=merr)
 
       if(merr .ne. 0) then
         write(6,*)"process  ",myid," failed to allocate memory for sbuf"
         call MPI_Abort(MPI_COMM_WORLD, 1, ierr )
       endif 
       
-      if(.not. allocated(sbuf)) allocate(sbuf(0:n1*n3m*dj-1),stat=merr)
+      if(.not. allocated(sbuf)) allocate(sbuf(0:nx*nzm*dj-1),stat=merr)
 
       if(merr .ne. 0) then
         write(6,*)"process  ",myid," failed to allocate memory for rbuf"
@@ -140,7 +140,7 @@ c============================================
         offsetz = offsetk(kk)
           do k = 1,dz
             do j=jstart,jend
-              do i=1,n1
+              do i=1,nx
               sbuf(nc) = aa(k+offsetz,i,j) 
               nc=nc+1
               enddo
@@ -158,7 +158,7 @@ c============================================
         offsetr = offsetj(kk)
           do k = kstart,kend
             do j=1,dr
-              do i=1,n1
+              do i=1,nx
               bb(i,j+offsetr,k) = rbuf(nc)
               nc=nc+1
               enddo
@@ -180,10 +180,10 @@ c==========================================
       subroutine PackZ_UnpackRP(aa,bb)
       use mpih
       use mpi_param
-      use param, only: n2,n3m,n2,n3,n1
+      use param, only: ny,nzm,ny,nz,nx
       implicit none
-      real,intent(in) :: aa(1:n1,1:n2+1,kstart:kend)
-      real,intent(out) :: bb(1:n3,1:n1,jstartp:jendp)
+      real,intent(in) :: aa(1:nx,1:ny+1,kstart:kend)
+      real,intent(out) :: bb(1:nz,1:nx,jstartp:jendp)
       real, allocatable :: sbuf(:),rbuf(:)
       integer, allocatable :: aaj(:), aak(:)
       integer, allocatable :: dispj(:), dispk(:) 
@@ -195,8 +195,8 @@ c==========================================
       allocate(aak(0:numtasks-1))
 
       do i=0,numtasks-1
-        aaj(i)= dk* countjp(i)*n1
-        aak(i)= djp* countk(i)*n1
+        aaj(i)= dk* countjp(i)*nx
+        aak(i)= djp* countk(i)*nx
       end do
       
       allocate(dispj(0:numtasks-1))
@@ -210,10 +210,10 @@ c==========================================
       end do
  
      
-      if(.not. allocated(sbuf)) allocate(sbuf(0:n1*(n2+1)*dk-1)
+      if(.not. allocated(sbuf)) allocate(sbuf(0:nx*(ny+1)*dk-1)
      & ,stat=merr)
 
-      if(.not. allocated(rbuf)) allocate(rbuf(0:n1*n3m*djp-1)
+      if(.not. allocated(rbuf)) allocate(rbuf(0:nx*nzm*djp-1)
      & ,stat=merr)
 
       nc=0
@@ -222,7 +222,7 @@ c==========================================
         offsetr = offsetjp(kk)
         do k = kstart,kend
           do j=1,dr
-              do i=1,n1
+              do i=1,nx
               sbuf(nc) = aa(i,j+offsetr,k)
               nc=nc+1
               enddo
@@ -241,7 +241,7 @@ c==========================================
         offsetz = offsetk(kk)
         do k = 1,dz
           do j=jstartp,jendp
-              do i=1,n1
+              do i=1,nx
               bb(k+offsetz,i,j) = rbuf(nc)
               nc=nc+1
               enddo
@@ -264,10 +264,10 @@ c============================================
       subroutine PackR_UnpackZP(aa,bb)
       use mpih
       use mpi_param
-      use param, only: n2,n3m,n3,n1
+      use param, only: ny,nzm,nz,nx
       implicit none
-      real, intent(in) :: aa(1:n3,1:n1,jstartp:jendp)
-      real, intent(out) :: bb(1:n1,1:n2+1,kstart:kend)
+      real, intent(in) :: aa(1:nz,1:nx,jstartp:jendp)
+      real, intent(out) :: bb(1:nx,1:ny+1,kstart:kend)
       real, allocatable :: sbuf(:),rbuf(:)
       integer, allocatable :: aaj(:), aak(:)
       integer, allocatable :: dispj(:), dispk(:) 
@@ -279,8 +279,8 @@ c============================================
       allocate(aak(0:numtasks-1))
 
       do i=0,numtasks-1
-        aaj(i)= dk* countjp(i)*n1
-        aak(i)= djp* countk(i)*n1
+        aaj(i)= dk* countjp(i)*nx
+        aak(i)= djp* countk(i)*nx
       end do
        
       allocate(dispj(0:numtasks-1))
@@ -293,7 +293,7 @@ c============================================
         dispk(i)= dispk(i-1) + aak(i-1)
       end do
       
-      if(.not. allocated(rbuf)) allocate(rbuf(0:n1*(n2+1)*dk-1)
+      if(.not. allocated(rbuf)) allocate(rbuf(0:nx*(ny+1)*dk-1)
      & ,stat=merr)
 
       if(merr .ne. 0) then
@@ -301,7 +301,7 @@ c============================================
         call MPI_Abort(MPI_COMM_WORLD, 1, ierr )
       endif 
       
-      if(.not. allocated(sbuf)) allocate(sbuf(0:n1*n3m*djp-1),
+      if(.not. allocated(sbuf)) allocate(sbuf(0:nx*nzm*djp-1),
      & stat=merr)
 
       if(merr .ne. 0) then
@@ -315,7 +315,7 @@ c============================================
         offsetz = offsetk(kk)
           do k = 1,dz
             do j=jstartp,jendp
-              do i=1,n1
+              do i=1,nx
               sbuf(nc) = aa(k+offsetz,i,j) 
               nc=nc+1
               enddo
@@ -334,7 +334,7 @@ c============================================
         offsetr = offsetjp(kk)
           do k = kstart,kend
             do j=1,dr
-              do i=1,n1
+              do i=1,nx
               bb(i,j+offsetr,k) = rbuf(nc)
               nc=nc+1
               enddo
@@ -353,15 +353,15 @@ c============================================
       
       end subroutine PackR_UnpackZP
 c==========================================
-      subroutine PackZ_UnpackX(n1,n2,n3,aa,bb)
+      subroutine PackZ_UnpackX(nx,ny,nz,aa,bb)
       use mpih
       use mpi_param
-      use param, only: n1m,n3m
+      use param, only: nxm,nzm
       implicit none
-      integer :: n1,n2,n3
-      integer :: n1p
-      real, intent(in) :: aa(1:n1+1,1:n2,kstart:kend)
-      real, intent(out) :: bb(istart:iend,1:n2,1:n3)
+      integer :: nx,ny,nz
+      integer :: nxp
+      real, intent(in) :: aa(1:nx+1,1:ny,kstart:kend)
+      real, intent(out) :: bb(istart:iend,1:ny,1:nz)
       real, allocatable, dimension(:) :: sbuf,rbuf
       integer, allocatable, dimension(:) :: aai, aak
       integer, allocatable, dimension(:) :: dispi, dispk 
@@ -369,12 +369,12 @@ c==========================================
       integer :: i,j,k,kk,nc
       integer :: merr
         
-      n1p=n1m+2
+      nxp=nxm+2
       allocate(aai(0:numtasks-1))
       allocate(aak(0:numtasks-1))
       do i=0,numtasks-1
-        aai(i)= dk* counti(i)*n2
-        aak(i)= di* countk(i)*n2
+        aai(i)= dk* counti(i)*ny
+        aak(i)= di* countk(i)*ny
       end do
       
       allocate(dispi(0:numtasks-1))
@@ -389,13 +389,13 @@ c==========================================
       !write(*,*)countk
  
      
-      allocate(sbuf(0:n1p*n2*dk-1),stat= merr)
+      allocate(sbuf(0:nxp*ny*dk-1),stat= merr)
       if(merr .ne. 0) then
         write(6,*)"process  ",myid," failed to allocate memory for sbuf"
         call MPI_Abort(MPI_COMM_WORLD, 1, ierr )
       endif 
        
-      allocate(rbuf(0:n3m*n2*di-1),stat=merr)
+      allocate(rbuf(0:nzm*ny*di-1),stat=merr)
 
       if(merr .ne. 0) then
         write(6,*)"process  ",myid," failed to allocate memory for rbuf"
@@ -407,7 +407,7 @@ c==========================================
         dp= counti(kk)
         offsetp = offseti(kk)
         do k = kstart,kend
-          do j=1,n2
+          do j=1,ny
             do i = 1,dp
               sbuf(nc) = aa(i+offsetp,j,k)
               nc=nc+1
@@ -425,7 +425,7 @@ c==========================================
         dz= countk(kk)
         offsetz = offsetk(kk)
         do k = 1,dz
-          do j=1,n2
+          do j=1,ny
             do i = istart,iend
               bb(i,j,k+offsetz) = rbuf(nc)
               nc=nc+1
@@ -446,18 +446,18 @@ c==========================================
       
       end subroutine PackZ_UnpackX
 c=======================================================================
-      subroutine PackX_UnpackZ(n1,n2,n3,aa,bb)
+      subroutine PackX_UnpackZ(nx,ny,nz,aa,bb)
       use mpih
       use mpi_param
-      use param, only: n1m, n3m
+      use param, only: nxm, nzm
       implicit none
-      integer :: n1,n2,n3
-      integer :: n1p
-      !integer, dimension(1:n1p,1:n2, ks-1:ke+1) :: bb
-      !integer, dimension(istart:iend,1:n2,1:n3) :: aa
+      integer :: nx,ny,nz
+      integer :: nxp
+      !integer, dimension(1:nxp,1:ny, ks-1:ke+1) :: bb
+      !integer, dimension(istart:iend,1:ny,1:nz) :: aa
       !integer, allocatable, dimension(:,:,:) :: aa, bb
-      real, intent(in) :: aa(istart:iend,1:n2,1:n3)
-      real, intent(out) :: bb(1:n1+1,1:n2,kstart:kend)
+      real, intent(in) :: aa(istart:iend,1:ny,1:nz)
+      real, intent(out) :: bb(1:nx+1,1:ny,kstart:kend)
       real, allocatable, dimension(:) :: sbuf,rbuf
       integer, allocatable, dimension(:) :: aai, aak
       integer, allocatable, dimension(:) :: dispi, dispk 
@@ -465,13 +465,13 @@ c=======================================================================
       integer :: i,j,k,kk,nc 
       integer :: merr
         
-      n1p=n1m+2
+      nxp=nxm+2
         
       allocate(aai(0:numtasks-1))
       allocate(aak(0:numtasks-1))
       do i=0,numtasks-1
-        aai(i)= dk* counti(i)*n2
-        aak(i)= di* countk(i)*n2
+        aai(i)= dk* counti(i)*ny
+        aak(i)= di* countk(i)*ny
       end do
       
         !write(*,*)myid, aak
@@ -487,13 +487,13 @@ c=======================================================================
  
       !write(*,*)myid, dispi
  
-      allocate(sbuf(0:n3m*n2*di-1),stat=merr)
+      allocate(sbuf(0:nzm*ny*di-1),stat=merr)
       if(merr .ne. 0) then
         write(6,*)"process  ",myid," failed to allocate memory for sbuf"
         call MPI_Abort(MPI_COMM_WORLD, 1, ierr )
       endif
        
-      allocate(rbuf(0:n1p*n2*dk-1),stat=merr)
+      allocate(rbuf(0:nxp*ny*dk-1),stat=merr)
       if(merr .ne. 0) then
         write(6,*)"process  ",myid," failed to allocate memory for rbuf"
         call MPI_Abort(MPI_COMM_WORLD, 1, ierr )
@@ -503,7 +503,7 @@ c=======================================================================
         dz= countk(kk)
         offsetz = offsetk(kk)
         do k = 1,dz
-          do j=1,n2
+          do j=1,ny
             do i = istart,iend
                sbuf(nc) = aa(i,j,k+offsetz)
               nc=nc+1
@@ -523,7 +523,7 @@ c=======================================================================
         dp= counti(kk)
         offsetp = offseti(kk)
         do k = kstart,kend
-          do j=1,n2
+          do j=1,ny
             do i = 1,dp
               bb(i+offsetp,j,k) = rbuf(nc)
               nc=nc+1
