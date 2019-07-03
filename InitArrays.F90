@@ -120,7 +120,7 @@
       call AllocateReal3DArray(vz,1,nx,1,ny,kstart-1,kend+1)
       call AllocateReal3DArray(dens,1,nx,1,ny,kstart-1,kend+1)
       call AllocateReal3DArray(pr,1,nx,1,ny,kstart-1,kend+1)
-      call AllocateReal3DArray(dph,1,nx+1,1,ny+1,kstart-1,kend+1)
+      call AllocateReal3DArray(dph,1,nx+1,1,ny,kstart-1,kend+1)
 
       call AllocateReal3DArray(rhs,1,nx,1,ny,kstart,kend)
       call AllocateReal3DArray(dq,1,nx,1,ny,kstart,kend)
