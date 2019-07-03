@@ -79,9 +79,11 @@
 
 !     IBM Object is a simple analytic function
 
-      if(iray.eq.-1) call DefineIBMObject
+      if(iray.eq.-1) then 
 
-      if(iray.eq.0) then
+         call DefineIBMObject
+
+      else if(iray.eq.0) then
 
 !      Read Raycasted data from ray.data
 
@@ -104,8 +106,6 @@
             enddo
          enddo
          close(555)
-
-
 
         else 
 
