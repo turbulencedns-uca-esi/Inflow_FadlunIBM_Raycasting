@@ -28,6 +28,8 @@
 
       if(normalexit) then
        call mpi_write_continua
+       call write_inflow_vars 
+       call write_outflow_vars 
       else
        call MpiAbort
       endif
