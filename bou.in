@@ -1,13 +1,13 @@
  NXM NYM  NZM  NSST  NWRIT NREAD 
- 128 128  128  3     1     0
+ 256 256  256  3     1     0
  NTST     TOUT      TMAX    IRESET  WALLTIMEMAX(s)
- 10000    1e-4      0.01     0       1000
+ 10       1e-4      0.01     0       1000
  XLEN   YLEN   ISTRY   STRRY
- 20.0   20.0   0       24.0
+ 12.0    15.0   0       24.0
  ZLEN          ISTRZ   STRZ  
- 30.0000       6       16.0
+ 25.00          6       16.0
  REY    PRA       DT      RESID    CFLMAX
- 1e+2   1.0      1e-6   1.e-2    0.6
+ 1e+1   1.0      1e-6   1.e-2    0.6
  TSTA  STAREAD
  101    0
  IDTV   DTMAX    CFLLIM
@@ -17,9 +17,9 @@
  COU    VZIN (only required for outflow)
  0.4    1.0
  inslwn inslws VZ_LW  VZ_UW   VX_LW    VX_UW 
- 1      1      0.0    0.0     -0.0     0.0
+ 0      0      0.0    0.0     -0.0     0.0
  INFIG IRAY
  0     1
  STLFX
- WCrf.stl
+ wcatch4.stl
 

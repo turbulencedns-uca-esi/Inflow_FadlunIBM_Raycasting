@@ -249,6 +249,8 @@ c================================================
       use mpi_param, only: kstart,kend
       use local_arrays, only: vy,vz,vx,pr,dens
       use hdf5
+      use ibm_param
+      use AuxiliaryRoutines
       implicit none
 
       integer hdf_error
@@ -272,6 +274,9 @@ c================================================
 
       integer :: comm, info
       integer :: ndims
+
+      integer :: n,ic,jc,kc
+      real, allocatable, dimension(:,:,:) :: bb
 
       character*30 filnam1,filnam2,filnam3,filnam4,filnam5
 
@@ -493,6 +498,52 @@ c================================================
        write(13,*) istr3,str3
        close(13)
       endif
+
+      filnam4=trim('bb.h5')
+      call AllocateReal3DArray(bb,1,nx,1,ny,kstart,kend)
+
+      do n=1,npunifx(1)
+       ic=indgeoee(1,n,1)
+       jc=indgeoee(1,n,2)
+       kc=indgeoee(1,n,3)
+       bb(ic,jc,kc)=1.0
+      end do
+      
+!EP   vz
+
+      call h5pcreate_f(H5P_FILE_ACCESS_F, plist_id,
+     %    hdf_error)
+
+      call h5pset_fapl_mpio_f(plist_id, comm, info,
+     &  hdf_error)
+
+      call h5fcreate_f(filnam4, H5F_ACC_TRUNC_F, file_id,
+     & hdf_error, access_prp=plist_id)
+
+      call h5pclose_f(plist_id, hdf_error)
+
+      call h5dcreate_f(file_id, 'bb', H5T_NATIVE_DOUBLE,
+     &                filespace,
+     &                dset_vz, hdf_error)
+
+      call h5screate_simple_f(ndims, data_count, memspace, hdf_error) 
+
+      call h5dget_space_f(dset_vz, slabspace, hdf_error)
+      call h5sselect_hyperslab_f (slabspace, H5S_SELECT_SET_F,
+     &                      data_offset, data_count, hdf_error)
+      call h5pcreate_f(H5P_DATASET_XFER_F, plist_id, hdf_error) 
+      call h5pset_dxpl_mpio_f(plist_id, H5FD_MPIO_COLLECTIVE_F,
+     &                        hdf_error)
+       call h5dwrite_f(dset_vz, H5T_NATIVE_DOUBLE,
+     &   bb(1:nx,1:ny,kstart:kend), dims, 
+     &   hdf_error, file_space_id = slabspace, mem_space_id = memspace, 
+     &   xfer_prp = plist_id)
+      call h5pclose_f(plist_id, hdf_error)
+
+      call h5dclose_f(dset_vz, hdf_error)
+
+      call h5sclose_f(memspace, hdf_error)
+      call h5fclose_f(file_id, hdf_error)
       
       end subroutine mpi_write_continua
       

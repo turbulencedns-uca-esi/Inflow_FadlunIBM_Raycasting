@@ -143,9 +143,9 @@
          if(npunz.gt.mpun) then
           write(6,*) ' MPUN has insufficient dimension, NPUNZ = ',npunz
          end if
-         write(6,*) ' NPUNT = ',npunt,npunifx(1)
-         write(6,*) ' NPUNR = ',npunr,npunifx(2)
-         write(6,*) ' NPUNZ = ',npunz,npunifx(3)
+         write(6,*) ' NPUNT = ',npunfx(1),npunifx(1)
+         write(6,*) ' NPUNR = ',npunfx(2),npunifx(2)
+         write(6,*) ' NPUNZ = ',npunfx(3),npunifx(3)
 
 
          if(myid.eq.0) then

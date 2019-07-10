@@ -12,9 +12,9 @@
 
       real    :: xe, xem, xep
       real    :: ye, yem, yep
-      real    :: ze, zem, zep
+      real    :: ze, zem, zep, c1, c2
       real    :: delta1x, delta2x
-      real    :: objst, slope
+      real    :: objst, slope, sqhw
 
 
 !    Geometrical Constants for Flute
@@ -32,6 +32,8 @@
 !
       allocate(forclo(1:nx,1:ny,kstart:kend))
 
+      sqhw = 0.05
+
       do l = 1,3 !{ start do over the 3 velocity components
       n=0
       forclo = 0.0d0
@@ -47,21 +49,23 @@
          kp=kpv(k)
          xe=xm(i)
          ye=ym(j)-ylen/2.0  ! Center object in y
-         ze=zm(k)
-         zem=zm(km)
-         zep=zm(kp)
+         ze=zm(k)-zlen/2.0  ! Center object in z
          if(l.eq.1) xe=xc(i)
          if(l.eq.2) ye=yc(j)-ylen/2.0
          if(l.eq.3) then
-           ze=zz(k)
-           zem=zz(km)
-           zep=zz(kp)
+           ze=zz(k)-zlen/2.0
+           zem=zz(km)-zlen/2.0
+           zep=zz(kp)-zlen/2.0
          end if
+         c1 = ye+ze
+         c2 = ye-ze
 !
 !    Flue definition through three lines. Tag objects inside
 !
-          if((ye.gt.0.).and.(ze.gt.objst).and.(ze.lt.0.95)) then
-           if ((ze-slope*ye).gt.(objst)) then
+          if((c1.lt.sqhw).and.(c1.gt.-sqhw).and.(c2.lt.sqhw) &
+            .and.(c2.gt.-sqhw)) then
+!          if((ye.lt.sqhw).and.(ye.gt.-sqhw).and.(ze.lt.sqhw) &
+!            .and.(ze.gt.-sqhw)) then
            n=n+1
            indgeo(l,n,1)=i
            indgeo(l,n,2)=j
@@ -71,7 +75,6 @@
            indgeoe(l,n,3)=k
            distb(l,n)= 0.
            forclo(i,j,k) = 1.
-           end if
           end if
 
           end do
@@ -108,6 +111,7 @@
       end if
       end do   !} end do over the 3 velocity components and scalar
 
+      npunifx=0
 
 
       return

@@ -293,6 +293,9 @@
         end if     ! kend.eq.nzm
 
         usaldto = 1./aldto
+!
+!      External boundaries
+!
         do n=1,npunfx(1)
          ic=indgeo(1,n,1)
          jc=indgeo(1,n,2)
@@ -301,11 +304,15 @@
          je=indgeoe(1,n,2)
          ke=indgeoe(1,n,3)
          vxe=((al*dt+aldto)*vx(ie,je,ke)-al*dt*vxbo(n))*usaldto
-!
-!      External boundaries
-!
          rhs(ic,jc,kc) = -vx(ic,jc,kc) + vxe*distb(1,n)
          vxbo(n)= vx(ie,je,ke)
+        end do
+
+        do n=1,npunifx(1)
+         ic=indgeoee(1,n,1)
+         jc=indgeoee(1,n,2)
+         kc=indgeoee(1,n,3)
+         rhs(ic,jc,kc) = -vx(ic,jc,kc) 
         end do
 
 

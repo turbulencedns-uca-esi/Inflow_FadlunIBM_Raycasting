@@ -17,6 +17,8 @@
       use mpi_param, only: kstart,kend
       implicit none
       integer :: ns
+      integer :: ic,jc,kc
+      real :: cksum, cksum2, cksum3
 
       beta=dt/ren*0.5d0
       

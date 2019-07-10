@@ -131,6 +131,13 @@
            vzbo(n)= vz(ie,je,ke)
          end do
 
+        do n=1,npunifx(3)
+         ic=indgeoee(3,n,1)
+         jc=indgeoee(3,n,2)
+         kc=indgeoee(3,n,3)
+         rhs(ic,jc,kc) = -vz(ic,jc,kc) 
+        end do
+
 
       call SolveImpVYZ_X
       call SolveImpVXZ_Y
