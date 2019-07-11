@@ -28,8 +28,10 @@
 
       if(normalexit) then
        call mpi_write_continua
+      if(ismaster) then 
        call write_inflow_vars 
        call write_outflow_vars 
+      endif
       else
        call MpiAbort
       endif
