@@ -58,13 +58,13 @@ LINKS = -lfftw3 -lblas -llapack -L/home/cougarnet.uh.edu/rostilla/Programs/HDF5_
 
 PROGRAM = boutnp
 
-OBJECTS = CalcMaxCFL.o    \
+OBJECTS = CalcMaxCFL.o  AuxiliaryRoutines.o   \
           CalcLocalDivergence.o CheckDivergence.o ExplicitTermsVX.o ExplicitTermsVY.o ExplicitTermsVZ.o \
           ReadFlowField.o CreateInitialConditions.o \
           ImplicitAndUpdateVX.o ImplicitAndUpdateVY.o ImplicitAndUpdateVZ.o  CreateGrid.o \
           OpenLogs.o OutflowIO.o\
           matrix_transpose.o mpi_routines.o main.o \
-          param.o CorrectPressure.o AuxiliaryRoutines.o InitTimeMarcherScheme.o \
+          param.o CorrectPressure.o InitTimeMarcherScheme.o \
           tripvmy_line.o TimeMarcher.o CorrectVelocity.o CheckMaxVel.o InitPressureSolver.o ReadInputFile.o \
           interp.o DefineIBMObject.o InitArrays.o MpiAuxRoutines.o \
           SolvePressureCorrection.o  um_ib.o QuitRoutine.o LocateLargeDivergence.o \
