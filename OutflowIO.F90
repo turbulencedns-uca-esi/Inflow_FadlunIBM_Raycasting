@@ -1,4 +1,17 @@
-      subroutine read_inflow_vars
+!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
+!                                                         ! 
+!    FILE: OutflowIO.F90                                  !
+!    CONTAINS: subroutine read_inflow_vars,               !
+!      read_outflow_vars,write_inflow_vars,               !
+!      write_outflow_vars                                 !
+!                                                         ! 
+!    PURPOSE: I/O routine for specific files associated   !
+!     to inflow-outflow variables                         !
+!                                                         !
+!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
+
+
+subroutine read_inflow_vars
       use param
       use outflow_vars
       IMPLICIT NONE
