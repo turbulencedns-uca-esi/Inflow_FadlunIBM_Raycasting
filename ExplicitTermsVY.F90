@@ -1,3 +1,14 @@
+!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
+!                                                         ! 
+!    FILE: ExplicitTermsVY.F90                            !
+!    CONTAINS: subroutine ExplicitTermsVY                 !
+!                                                         ! 
+!    PURPOSE: Compute the non-linear terms associated to  !
+!     the velocity in the y (wall-bounded) dimension      !
+!                                                         !
+!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
+
+
       subroutine ExplicitTermsVY
       use param
       use local_arrays, only: vy,vz,dph,vx
