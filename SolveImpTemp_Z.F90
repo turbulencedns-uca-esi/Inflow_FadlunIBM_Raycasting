@@ -1,3 +1,14 @@
+!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
+!                                                         ! 
+!    FILE: SolveImpTemp_Z.F90                             !
+!    CONTAINS: subroutine SolveImpTemp_Z                  !
+!                                                         ! 
+!    PURPOSE: Inverts the implicit equation for           !
+!     temperature in the z-direction and updates          !
+!     the values to the next time-step                    !
+!                                                         !
+!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
+
       subroutine SolveImpTemp_Z
       use param
       use local_arrays, only : rhs, dens
