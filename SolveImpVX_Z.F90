@@ -1,3 +1,12 @@
+!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
+!                                                         ! 
+!    FILE: SolveImpVX_Z.F90                               !
+!    CONTAINS: subroutine SolveImpVX_Z                    !
+!                                                         ! 
+!    PURPOSE: Inverts the implicit equation for           !
+!     vx in the z-direction and updates values of vx      !
+!                                                         !
+!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
       subroutine SolveImpVX_Z
       use param
       use local_arrays, only : rhs, vx
