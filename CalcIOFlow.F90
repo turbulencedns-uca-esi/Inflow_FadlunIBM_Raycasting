@@ -1,3 +1,13 @@
+!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
+!                                                         ! 
+!    FILE: CalcIOFlow.F90                                 !
+!    CONTAINS: subroutine CalcIOFlow                      !
+!                                                         ! 
+!    PURPOSE: Update dqb*s matrices used for the inflow   !
+!      and dqb*n matrices used for the outflow            !
+!                                                         !
+!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
+
       subroutine CalcIOFlow
       use param
       use local_arrays, only: vy,vz,vx,dens
@@ -12,12 +22,14 @@
       real qout2, qoutf, cor,areasub
       real velin(nx,ny),normf
 
-!RO    B.C. for x1 and x2 velocity at the inflow    
+!RO    B.C. for x1, x2 velocity and density at the inflow    
 !RO    For time being, velocity =0
 
       dqb1s(:,:)=0.0d0
       dqb2s(:,:)=0.0d0
       dqbds(:,:)=0.0d0
+
+!RO   Calculate a parabolic profile to come in
 
       velin(:,:)=0.0d0
       jwidt=0.065
@@ -34,9 +46,13 @@
        end if
       end do
 
+!RO   Uniform Profile 
+
          velin=v3in
 
 !RO    B.C. for x3 (wall normal velocity) at inflow
+!RO    what we calculate is the difference between the current 
+!RO    velocity and the desired velocity
 
        do j=1,nym
         do i=1,nxm
