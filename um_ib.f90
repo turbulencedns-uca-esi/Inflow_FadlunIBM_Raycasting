@@ -1,4 +1,13 @@
-!***********************************************************************************
+!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
+!                                                         ! 
+!    FILE: um_ib.f90                                      !
+!    CONTAINS: subroutine ibgrid3d and more               !
+!                                                         ! 
+!    PURPOSE: Raycasting routines to read in .stl and     !
+!         calculate appropriate matrices for IBM          !
+!                                                         !
+!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
+
           subroutine ibgrid3d (istl,ni,nj,nk,th,rr,zz &
                                ,mpugeo,nb,xyzb,nxyz,bar,area  &
                                ,mpun,mpuni,nins,nintf,indgeoi &
