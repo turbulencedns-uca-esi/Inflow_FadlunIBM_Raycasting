@@ -1,3 +1,13 @@
+!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
+!                                                         ! 
+!    FILE: ExplicitTermsVZ.F90                            !
+!    CONTAINS: subroutine ExplicitTermsVZ                 !
+!                                                         ! 
+!    PURPOSE: Compute the non-linear terms associated to  !
+!     the velocity in the z (inflow-outflow) dimension    !
+!                                                         !
+!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
+
       subroutine ExplicitTermsVZ
       use param
       use local_arrays, only: vy,vz,qcap,vx
