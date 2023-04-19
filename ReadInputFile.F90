@@ -1,3 +1,12 @@
+!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
+!                                                         ! 
+!    FILE: ReadInputFile.F90                              !
+!    CONTAINS: subroutine ReadInputFile                   !
+!                                                         ! 
+!    PURPOSE: Read parameters from bou.in file            !
+!                                                         !
+!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
+
       subroutine ReadInputFile
       use param
       implicit none
