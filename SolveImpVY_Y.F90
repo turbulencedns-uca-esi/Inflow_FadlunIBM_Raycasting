@@ -1,3 +1,13 @@
+!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
+!                                                         ! 
+!    FILE: SolveImpVY_Y.F90                               !
+!    CONTAINS: subroutine SolveImpVY_Y                    !
+!                                                         ! 
+!    PURPOSE: Inverts the implicit equation for           !
+!     vy in the y-direction                               !
+!                                                         !
+!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
+
       subroutine SolveImpVY_Y
 !EP   Solves tridiagonal system in j direction
       use param
