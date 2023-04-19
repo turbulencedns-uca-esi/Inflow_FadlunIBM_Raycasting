@@ -1,3 +1,13 @@
+!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
+!                                                         ! 
+!    FILE: UpdateIOBCs.F90                                !
+!    CONTAINS: subroutine UpdateIOBCs                     !
+!                                                         ! 
+!    PURPOSE: Update qb*s, qb*n boundary conditions based !
+!        on other routines                                !
+!                                                         !
+!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
+
       subroutine UpdateIOBCs
       use param
       use outflow_vars
