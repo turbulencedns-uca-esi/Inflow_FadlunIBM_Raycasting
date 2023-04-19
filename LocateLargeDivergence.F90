@@ -1,3 +1,13 @@
+!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
+!                                                         ! 
+!    FILE: LocateLargeDivergence.F90                      !
+!    CONTAINS: subroutine LocateLargeDivergence           !
+!                                                         ! 
+!    PURPOSE: Debugging routine. Output the location(s)   !
+!     of excessive divergence.                            !
+!                                                         !
+!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
+
       subroutine LocateLargeDivergence
       use param
       use local_arrays, only: vx,vy,vz
