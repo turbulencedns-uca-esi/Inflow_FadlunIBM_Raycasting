@@ -1,3 +1,13 @@
+!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
+!                                                         ! 
+!    FILE: ExplicitTermsVX.F90                            !
+!    CONTAINS: subroutine ExplicitTermsVX                 !
+!                                                         ! 
+!    PURPOSE: Compute the non-linear terms associated to  !
+!     the velocity in the x (periodic) dimension          !
+!                                                         !
+!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
+
       subroutine ExplicitTermsVX
       use param
       use local_arrays, only: vy,vz,vx,dq
