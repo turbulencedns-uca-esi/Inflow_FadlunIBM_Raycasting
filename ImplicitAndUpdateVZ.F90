@@ -1,3 +1,16 @@
+!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
+!                                                         ! 
+!    FILE: ImplicitAndUpdateVZ.F90                        !
+!    CONTAINS: subroutine ImplicitAndUpdateVZ             !
+!                                                         ! 
+!    PURPOSE: Compute the linear terms associated to      !
+!     the velocity in the z (inflow-outflow) dimension    !
+!     and call the implicit solver.                       !
+!     After this routine, the velocity field in z has     !
+!     been updated to the new timestep                    !
+!                                                         !
+!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
+
       subroutine ImplicitAndUpdateVZ
       use param
       use local_arrays, only: vz,qcap, pr,ru3,rhs
