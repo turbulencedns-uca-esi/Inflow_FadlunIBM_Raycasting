@@ -1,3 +1,12 @@
+!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
+!                                                         ! 
+!    FILE: SolveImpVX_X.F90                               !
+!    CONTAINS: subroutine SolveImpVX_X                    !
+!                                                         ! 
+!    PURPOSE: Inverts the implicit equation for           !
+!     vx in the x-direction                               !
+!                                                         !
+!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
       subroutine SolveImpVX_X
 !RO   Solves tridiagonal system in i direction
       use param
