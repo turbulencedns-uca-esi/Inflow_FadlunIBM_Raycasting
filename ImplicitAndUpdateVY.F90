@@ -1,3 +1,16 @@
+!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
+!                                                         ! 
+!    FILE: ImplicitAndUpdateVY.F90                        !
+!    CONTAINS: subroutine ImplicitAndUpdateVY             !
+!                                                         ! 
+!    PURPOSE: Compute the linear terms associated to      !
+!     the velocity in the y (wall-bounded) dimension      !
+!     and call the implicit solver                        !
+!     After this routine, the velocity field in y has     !
+!     been updated to the new timestep                    !
+!                                                         !
+!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
+
       subroutine ImplicitAndUpdateVY
       use param
       use local_arrays, only: vy,pr,rhs,dph,ru2
