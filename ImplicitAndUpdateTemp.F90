@@ -1,3 +1,15 @@
+!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
+!                                                         ! 
+!    FILE: ImplicitAndUpdateTemp.F90                      !
+!    CONTAINS: subroutine ImplicitAndUpdateTemp           !
+!                                                         ! 
+!    PURPOSE: Compute the linear terms associated to      !
+!     the temperature and call the implicit solver.       !
+!     After this routine, the temperature has been        !
+!     updated to the new timestep                         !
+!                                                         !
+!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
+
       subroutine ImplicitAndUpdateTemp
       use param
       use local_arrays, only: dens,ruro,hro,rhs
