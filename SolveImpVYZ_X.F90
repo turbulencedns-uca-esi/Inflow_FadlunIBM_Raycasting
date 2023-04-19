@@ -1,3 +1,13 @@
+!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
+!                                                         ! 
+!    FILE: SolveImpVYZ_X.F90                              !
+!    CONTAINS: subroutine SolveImpVYZ_X                   !
+!                                                         ! 
+!    PURPOSE: Inverts the implicit equation for           !
+!     vy/vz in the x-direction                            !
+!                                                         !
+!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
+
       subroutine SolveImpVYZ_X
 !EP   Solves tridiagonal system in i direction
       use param
