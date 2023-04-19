@@ -1,10 +1,13 @@
 !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
 !                                                         ! 
-!    FILE: ExplicitTermsVX.F90                            !
-!    CONTAINS: subroutine ExplicitTermsVX                 !
+!    FILE: ImplicitAndUpdateVX.F90                        !
+!    CONTAINS: subroutine ImplicitAndUpdateVX             !
 !                                                         ! 
-!    PURPOSE: Compute the non-linear terms associated to  !
-!     the velocity in the x (periodic) dimension          !
+!    PURPOSE: Compute the linear terms associated to      !
+!     the velocity in the X (periodic) direction and call !
+!     the implicit solver. After this routine, the        !
+!     vertical velocity has been updated to the new       !
+!     timestep                                            !
 !                                                         !
 !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
 
