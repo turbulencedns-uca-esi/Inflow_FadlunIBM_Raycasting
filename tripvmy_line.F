@@ -1,3 +1,13 @@
+!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
+!                                                         ! 
+!    FILE: tripvmy_line.F                                 !
+!    CONTAINS: subroutine PerTridiagSolve                 !
+!                                                         ! 
+!    PURPOSE: Solve a tridiagonal periodic system using   !
+!     Thomas' algorithm                                   !
+!                                                         !
+!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
+ 
       subroutine PerTridiagSolve(ami,aci,api,rrr,n1i,n1f,m1)
       implicit none
       integer :: n1i,n1f,m1
