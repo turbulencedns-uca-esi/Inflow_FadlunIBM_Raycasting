@@ -1,3 +1,14 @@
+!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
+!                                                         ! 
+!    FILE: InitArrays.F90                                 !
+!    CONTAINS: subroutine InitArrays                      !
+!                                                         ! 
+!    PURPOSE: Initialization routine. Sets to zero all    !
+!     variables used in the code                          !
+!                                                         !
+!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
+
+ 
       subroutine InitArrays
       use param
       use mpi_param, only: kstart,kend
