@@ -1,3 +1,14 @@
+!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
+!                                                         ! 
+!    FILE: DefineIBMObject.F90                            !
+!    CONTAINS: subroutine DefineIBMObject                 !
+!                                                         ! 
+!    PURPOSE: Compute the matrices for immersing a fixed  !
+!      object into the flow which is defined by equations !
+!                                                         !
+!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
+
+
       subroutine DefineIBMObject
       use param
       use ibm_param
@@ -15,9 +26,6 @@
       real    :: ze, zem, zep, c1, c2
       real    :: delta1x, delta2x
       real    :: objst, slope, sqhw
-
-
-!    Geometrical Constants for Flute
 
       objst = 0.1
       slope = 4.0
