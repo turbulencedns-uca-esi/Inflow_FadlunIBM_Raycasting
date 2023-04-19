@@ -1,3 +1,13 @@
+!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
+!                                                         ! 
+!    FILE: SolveImpVY_Z.F90                               !
+!    CONTAINS: subroutine SolveImpVY_Z                    !
+!                                                         ! 
+!    PURPOSE: Inverts the implicit equation for           !
+!     vy in the z-direction and updates values of vy      !
+!                                                         !
+!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
+
       subroutine SolveImpVY_Z
       use param
       use local_arrays, only : rhs, vy
