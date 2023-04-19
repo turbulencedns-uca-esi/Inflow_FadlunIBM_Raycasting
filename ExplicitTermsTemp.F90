@@ -1,3 +1,13 @@
+!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
+!                                                         ! 
+!    FILE: ExplicitTermsTemp.F90                          !
+!    CONTAINS: subroutine ExplicitTermsTemp               !
+!                                                         ! 
+!    PURPOSE: Compute the non-linear terms associated to  !
+!     the temperature.                                    !
+!                                                         !
+!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
+
       subroutine ExplicitTermsTemp
       use param
       use local_arrays, only: vy,vz,hro,vx,dens
