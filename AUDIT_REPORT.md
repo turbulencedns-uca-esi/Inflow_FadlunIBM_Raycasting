@@ -1,0 +1,148 @@
+# Audit: Inflow_FadlunIBM_Raycasting
+
+Audited commit `50ae0c0`. The high-severity bugs are now fixed, a DCT pressure solve is added for uniform y, and a few medium items are fixed along the way. See [Fixes applied](#fixes-applied) at the end.
+
+**Code layout.** x is periodic. y is wall-bounded (stretchable). z is the streamwise inflow/outflow direction, decomposed into MPI slabs. The pressure solve uses:
+- FFT in x,
+- an eigendecomposition in z (two dense `DGEMM`s per x-wavenumber),
+- a tridiagonal solve in y.
+
+**How it was checked.**
+- Every source file was read. The IBM/ray-casting code and the MPI/IO code were read by two parallel reviewers, and their key claims were rechecked against the code.
+- The code was built with gfortran/OpenMPI/HDF5 (`-O0 -fcheck=all`) and run on a 32×32×64 case around `WCrf.stl` (domain 16×18×25, Re=100, inflow speed 1), and on the analytic bar object (`IRAY=-1`).
+- Timings come from `-O2` runs at 64×64×128 and 128×128×256 on 1 rank. These used reference BLAS and the stable IBM variant described in A1.
+
+Severity: **high** means wrong results, a crash or a hang in normal use; **medium** means wrong in some configurations, or a silent inaccuracy; **low** means robustness or cosmetic.
+
+## High
+
+| id | where | problem |
+|---|---|---|
+| A1 | ImplicitAndUpdateVX/VY/VZ/Temp (IBM loops), TimeMarcher.F90:30 | **The IBM target extrapolation makes the run blow up.** The target is `vxe=((al*dt+aldto)*vx(ie)-al*dt*vxbo)/aldto`. Since `aldto=al*dt`, this is always `2*vx(ie)-vxbo`, whatever the RK substep. `vxbo/vybo/vzbo/dnbo` also start at 0, so the first substep forces twice the neighbour value. **Reproduced:** the STL case stops with "cfl too large" after about 12 steps at both dt=0.01 and dt=0.002 (CFL≈0.02). With the target set to `vx(ie)`, the same case runs 100 steps cleanly at both dt values. Fix: store the previous substep's `al*dt` for the ratio, and initialise the `*bo` arrays from the field after setup and after a restart. |
+| A2 | um_ib.f90:341-342, 411-412 | **Ray casting treats y as periodic** (`jm=nj` at j=1, `jp=1` at j=nj), but y is wall-bounded. A body touching one wall makes cells at the opposite wall into forcing points, and their interpolation segment spans the whole channel. |
+| A3 | um_ib.f90:571-582 | **An interface point with no valid wall crossing keeps `ie=i, distb=1`.** Its momentum equation is then replaced by a time extrapolation of its own value (see A1), and the warning for this case is commented out. Fix: drop the point, or force it to the wall value (`distb=0`). |
+| A4 | Implicit solves (SolveImp*) and IBM | **The forced values are not imposed.** The IBM sets `rhs=-u+target` at forcing points, but the factored x/y/z solves use uniform coefficients, so the forcing diffuses into the fluid. `forclo`, the usual mask, is never used, and on the STL path it is never even allocated. The error is O(ν·dt/Δ²) per substep, so it is largest at low Re (bou.in has Re=10). Fix: set the diagonal to 1 and the off-diagonals to 0 at forcing and inside points. |
+| A5 | param.F90:170, um_ib.f90:140-180, 621, 752 | **Fixed-size IBM arrays overflow silently.** `mpun`, `mpugeo` (45 000 triangles) and `zcross(100)` are written with no bounds check, and the check in main.F90 runs only afterwards and only prints a message. Every rank builds the global list, so the limits do not grow with the number of ranks; a 256³ grid overflows with a body filling about 12% of the domain. The static IBM arrays also take about 600 MB per rank. |
+| B1 | ExplicitTermsTemp.F90 | **The scalar is advected at half speed.** `udx1=dx1*0.25` is copied from the momentum terms, but the scalar flux `u*(d+d)` has one sum, not two, so it needs 0.5 (the same applies to y and z, and the boundary cells use `*0.5*0.5`). The interior z term also uses `udx3c(kc)` instead of `udx3m(kc)`, which is wrong on a stretched z grid. |
+| B2 | ExplicitTermsTemp.F90, inflow block | The inflow cell's upper-face flux uses `vz(ic,jc,1)` (the inflow face) instead of `vz(ic,jc,2)`. |
+| B3 | ReadInputFile.F90:45 | **`pec = ren/pra` should be `ren*pra`.** The scalar diffusivity is ν·Pr instead of ν/Pr, so it is wrong for every Pr≠1. |
+| B4 | ExplicitTermsVZ.F90 | **Face k=nzm never gets its advection term.** The loop stops at `kendp=nzm-1`, but ImplicitAndUpdateVZ advances faces up to nzm using `qcap(:,:,nzm)`, which is never set. Fix: run the loop to `kend`; `vz(:,:,nz)` holds the outflow value. |
+| B5 | ExplicitTermsVX.F90:71-75 | **Nonzero momentum flux through the top wall.** The x-y flux uses `vy(ic,jp,kc)` with `jp=jpv(nym)=nym`, i.e. an interior `vy` instead of the wall value `vy(:,ny)=0`. The VY and VZ routines correctly use `jc+1`. |
+| B6 | CreateGrid.F90:128 | `istr=4` (tanh y-grid) writes `yc(k)` with an unset `k`, so that grid is garbage. Any other `istr` value besides 0, 4 and 6 leaves `yc` undefined with no error. |
+| C1 | ReadFlowField.F90:139-143 | **An interpolated restart (new grid) reads the Vz file into `dens`.** It uses intvar 3 instead of 5, and interpolates it on the z-face grid. |
+| C2 | ReadFlowField.F90 | An interpolated restart never reads `pr`, so it restarts with p=0. |
+| C3 | QuitRoutine.F90:31, ReadFlowField.F90:162-172 | **Outflow BC history is saved from the wrong rank.** The outflow history (`dv*x2o`) and `qbdn` are written by rank 0, but they live on the last rank, so on more than one rank they are saved as zeros. `qbdn` and `qbds` are also never broadcast on restart. Every multi-rank restart resets the radiative outflow BC history. |
+
+## Medium
+
+| id | where | problem |
+|---|---|---|
+| B7 | SolveImpVXZ_Y / SolveImpVYZ_X / SolveImpTemp_Z, called for the scalar | **The scalar's implicit solve uses the velocity settings.** All three routines use `beta=dt/(2·Re)` (viscosity, not diffusivity). The y solve also uses the velocity wall coefficients (`ap3j` etc., which depend on `inslw`) instead of the adiabatic `apscj`. Explicit and implicit parts agree only for Pr=1 with free-slip walls; with no-slip walls the implicit step leaks scalar through the walls. |
+| B8 | CalcIOFlow.F90:79 | The radiative outflow gradient for `dens` uses `udx3c(nz)` instead of `2*udx3c(nz)` (it is cell-centred, like vx and vy), so the scalar leaves the domain at half the wave speed. |
+| B9 | SolvePressureCorrection.F90 | **Singular mean pressure mode.** The mode with i=1 and the zero z-eigenvalue makes a singular Neumann y-system that is factorised anyway. `wr` is about 1e-15, not exactly 0, so φ picks up a large arbitrary constant and pr loses precision over time. Fix: pin that mode. |
+| B10 | CreateInitialConditions.F90 | The scalar initial blob is hard-coded at `k=241..279, j=1..30`. It is out of bounds when ny<30 and does nothing when nz<241. |
+| A6 | um_ib.f90:409-435 | The x-periodic wrap builds interpolation segments across the whole domain, with no ±xlen shift, so a body touching x=0 or x=xlen gets wrong weights. |
+| A7 | ImplicitAndUpdateTemp, DefineIBMObject | **The scalar IBM is incomplete.** There is no loop over the inside points, the body value `temb` is never assigned (it is 0), and DefineIBMObject only loops over l=1..3, so `npunfx(4)` is never set. |
+| A8 | um_ib.f90:643-693 | Ray parity can be wrong when a ray passes through a shared edge or a silhouette edge. Edge hits count twice, and the absolute-tolerance deduplication can leave an odd count, flipping a whole column. This mainly affects grid-aligned STLs. |
+| C4 | interp.F | **Restart regridding gets the y and z grids wrong.** y is treated as periodic and uniform, the z grid is rebuilt with length 1 instead of zlen, and the grid file does not record istr, strr, ylen or zlen. Changing the y stretching while keeping ny is therefore read silently onto the wrong grid. |
+| C5 | ReadFlowField.F90, interp.F:111 | In an interpolated restart, the outflow plane is interpolated towards 0 (garbage for `dens`) instead of the outflow values, because the guard `kendo.ge.nzo` never fires. |
+| C6 | mpi_routines.F, Dump3DFiles.F90 | HDF5 dataspace and property-list handles leak (`slabspace`, `filespace`, the fapl). Dump3DFiles leaks 4 per call, which accumulates over a long run. |
+| C7 | Dump3DFiles.F90:48 | Movie names use `nint(time*1000)` with `i5.5`, so every frame overwrites the same file from t≥100. Frames also collide when tframe<0.001. |
+| C8 | main.F90:270 | The blowup check needs both `vmax(1)>1000` **and** `vmax(2)>1000`, and NaN never trips it. |
+| C9 | all OpenMP code | **The OpenMP build is broken.** `!$OMP&` continuations are ignored in free form (`.F90`), there are misplaced `END PARALLEL DO`s, and PRIVATE lists name variables that don't exist. MPI is initialised without thread support, but transposes are called inside `!$OMP SINGLE`. Only relevant with `-fopenmp`, which is off in the Makefile. |
+| C10 | AuxiliaryRoutines.F90 | `alloc_stat` is read uninitialised when the array is already allocated. |
+
+## Low
+
+- **Stale index in `PerTridiagSolve`** (tripvmy_line.F): the last row uses the stale loop index `i` instead of `n1f`, the same bug as in RB_Slab_PointPart. It is harmless here because all callers pass constant coefficients.
+- **First time step:** `aldto=alm(1)*dt` is used for every substep of the first step (TimeMarcher.F90:30).
+- **Vertical velocity update:** SolveImpVZ_Z updates `vz(:,:,nz)` through the loop variable `kc` left over after the loop. This works, but is fragile.
+- **STL reader:** ASCII only, with no EOF or missing-file handling. Reading stops at the first `endsolid`. bou.in names `wcatch4.stl`, which is not in the repository.
+- **`ray.data`:** it is not checked against the current grid or STL, and it uses one record per integer.
+- **Makefile:** module dependencies rely on the order of the object list (`make -j` can fail). `inimov.F`, `mkmov.F` and `HdfRoutines.F90` are dead or non-compiling.
+- **Small issues:** `LocateLargeDivergence` does nothing; `mem_dealloc` misses arrays; OpenLogs rewinds a unit that is never opened; error messages are mislabelled.
+
+## Speed
+
+Measured at `-O2` on 1 rank with reference BLAS (`-lblas`, as in the Makefile):
+
+| grid | total per 5 steps | pressure solve | of which the two DGEMMs |
+|---|---|---|---|
+| 64×64×128 | 3.2 s | 1.2 s (38%) | 0.84 s (27%) |
+| 128×128×256 | 35 s | 16.5 s (47%) | 13.2 s (38%) |
+
+1. **The pressure solve is O(N⁴).** For each of the nx+1 x-wavenumbers it does two dense `DGEMM`s of size ny×nz×nz, so the total cost scales as nx·ny·nz². That is why its share grows with the grid, and at bou.in's 256³ it will dominate.
+   - **DCT in y (your suggestion) removes these products entirely when y is uniform (`istr=0`).** The y Laplacian with Neumann walls on a uniform staggered grid is diagonalised exactly by DCT-II/DCT-III (FFTW `REDFT10`/`REDFT01`), with eigenvalues `2(1-cos(π(j-1)/nym))·dx2q`.
+   - The solve then becomes FFT in x plus DCT in y inside each z-slab (where the x-y plane is already local), the existing transpose, and a tridiagonal solve in z for each (i,j). The non-uniform z grid is fine in a tridiagonal solve. This also removes the eigenvector setup (`DGEEV`/`DGESV`) and its conditioning issues, and pinning the mean mode (B9) becomes trivial.
+   - Expected effect at 128×128×256: the pressure solve drops from about 16.5 s to roughly 2–3 s, about 35–40% off the total time. The gain is larger at 256³.
+   - For stretched y grids, the eigendecomposition could move to y (then z becomes tridiagonal), but the cost stays O(N⁴).
+   - Independent of the DCT, linking an optimised BLAS (OpenBLAS or MKL) instead of reference `-lblas` should speed up the `DGEMM`s many times over at no code cost.
+2. **The periodic tridiagonal solve in x** (`PerTridiagSolve`) takes 39% of the time gprof sees. It refactorises the same constant coefficients for every x-line. The fix used in RB_Slab_PointPart (factorise once per call, solve lines in blocks) gave a bit-identical speedup of about 7× on that routine.
+3. **Transposes** (`PackZ_UnpackR` etc., about 13%) allocate their buffers and recompute counts on every call; these can be kept between calls. `SolvePressureCorrection` also allocates and zeroes `dpht` on every call.
+4. **IBM setup:** every rank ray-casts the whole domain, O(Nx·Ny·N_tri) per component. This is setup-only now but slow for large STLs. Restricting it to each rank's slab, or binning triangles, would help and also fixes A5's memory use.
+5. **Minor:** `CheckMaxVel` does 3 separate all-reduces where one would do; the z solves call `dgttrf` on every call.
+
+## Recommended order
+
+1. A1–A4: they make the STL case unusable.
+2. B1–B5 (the scalar and momentum terms), then C1–C3 (restart).
+3. The DCT pressure solve for uniform y, plus the tridiagonal speedup. Re-measure before going further.
+
+## Fixes applied
+
+All the high-severity items (A1–A5, B1–B6, C1–C3) are fixed. B8, B9, C5, the B10 bounds problem and the stale index in `PerTridiagSolve` are fixed too. The DCT pressure solve and the x-solve speedup are added.
+
+| id | fix |
+|---|---|
+| A1 | The IBM target is now the current value at the interpolation point (`vxe=vx(ie,je,ke)`). Correcting the substep ratio of the time extrapolation (previous `al*dt`, history started from the field) was tried first: the STL case still blew up within the first steps, so the extrapolation was removed. `aldto` and the `*bo` arrays are gone (that also saves 4×`mpun` reals). |
+| A2 | `isclive3d`/`int3d`: no periodic wrap in y. |
+| A3 | A point with no valid wall crossing is forced to the body value (`distb=0`). |
+| A4 | New module `ibm_mask` and `IBMMask.F90`. `SetupIBMMask` (called in main after the initial field) marks the forcing and inside points of each component, in the slab and in the transposed z layout, and flags the lines that contain them. The x, y and z implicit solves replace these rows by the identity (`TriMaskSolve`; the periodic x lines use `PerTridiagSolve` with per-line coefficients). Checked: after the implicit step, vx at the forcing points equals the target to 1e-16. The scalar's inside points are not masked, since nothing is imposed there (A7). |
+| A5 | `ibgrid3d`, `tag3d` and `readgeo3d` stop with a message instead of overflowing `mpun`, `zcross` (now 1000) or `mpugeo`. The static arrays themselves are unchanged. |
+| B1, B2 | ExplicitTermsTemp: factor 0.5 in x, y and z, `udx3m` in the interior z term, the boundary cells' extra `*0.5` removed, and the inflow cell uses `vz(kp)`. |
+| B3 | `pec = ren*pra`. |
+| B4 | ExplicitTermsVZ runs up to face `nzm`. |
+| B5 | ExplicitTermsVX uses `vy(:,jc+1)` for the x-y flux. |
+| B6 | `yc(j)` in the `istr=4` branch. Any `istr` other than 0, 4 or 6 now aborts. |
+| B8 | `2*udx3c(nz)` in the scalar's radiative outflow gradient. |
+| B9 | Mean pressure mode pinned (DCT path: `p(1)=0` for kx=ky=0; eigendecomposition path: first row of the y system for kx=0 and the near-zero z eigenvalue). |
+| B10 | The blob's j range is capped at `nym`. It is still grid-index based, so it does nothing when nz<241. |
+| C1, C2 | The interpolated restart reads `dens` from dataset 5 and `pr` from dataset 4, both interpolated as cell-centred. |
+| C3 | The last rank writes the outflow file. `qbds`/`qbdn` are broadcast on restart. When nx or ny change, the 2-D inflow/outflow files cannot be read, so these planes are started from the interpolated field instead. |
+| C5 | interp.F extrapolates the outflow plane, instead of interpolating towards the zero that ReadFlowField puts there. This made a restart that changes both ny (or nx) and nz fail the divergence check. |
+| Low | `PerTridiagSolve` uses row `n1f`'s coefficients for its last row (this matters now that masked lines have variable coefficients). |
+
+**Speed.**
+- `SolveImpX` (new) replaces SolveImpVX_X and SolveImpVYZ_X. It factorises the constant periodic system once per call (`TriPerConstSetup`) and sweeps lines in blocks of 16. Only the lines that contain IBM points are solved one at a time.
+- `SolvePressureDCT` (new) is used automatically when `istr=0`:
+  - an x FFT and a y DCT-II in each z slab, using an FFTW `plan_many_r2r` on a plane buffer,
+  - the existing transpose to x pencils,
+  - a Thomas solve in z for every (kx, ky) pair, vectorised across kx,
+  - the inverse DCT-III and inverse FFT.
+  InitPressureSolver skips `DGEEV`/`DGESV` in this case. Stretched y grids keep the eigendecomposition solve.
+
+### Verification
+
+- Every build uses `-O0 -fcheck=all` with gfortran/OpenMPI/HDF5 and is bounds-clean.
+- **STL case** (32×32×64 around `WCrf.stl`, dt=0.01, 100 steps): runs on 1, 2 and 3 ranks, and the final fields are bit-identical across rank counts. Before the fixes, this case stopped after about 12 steps.
+- **Analytic bar** (`IRAY=-1`): runs.
+- **DCT against eigendecomposition** (same build with the DCT switched off, 21 steps, 2 ranks, uniform and stretched z, `istr3=6`): velocities agree to 6e-13 and the scalar to 4e-15. Pressure differs only by a constant (the pinned mode), to 3e-10.
+- **Restart on the same grid** (2 ranks, 21+21 steps against 42 continuous steps, with the scalar active): bit-identical, including the radiative outflow BC history.
+- **Restart onto a new grid** (48×32×64, 32×48×64, 32×32×96, 32×48×96, 48×32×96): all run.
+
+Timings at `-O2` on 1 rank with reference BLAS, analytic bar, "Total Iteration Time" (21 and 6 steps):
+
+| grid | original | fixes, eigendecomposition solve | fixes + DCT |
+|---|---|---|---|
+| 64×64×128 | 12.4 s | 10.8 s | **6.9 s** (1.8× faster) |
+| 128×128×256 | 41.4 s | 38.0 s | **20.6 s** (2.0× faster) |
+
+The DCT path scales as N log N, so the gap keeps growing with nz.
+
+### Still open
+
+- A6, A7 and A8 (IBM: x-periodic segments, incomplete scalar IBM, ray parity).
+- B7 (the scalar's implicit solve uses the viscosity and the velocity wall coefficients).
+- C4 (interp.F assumes uniform, periodic y), C6–C10, and the remaining low items. The OpenMP build is still broken (C9).
+- The static IBM arrays (about 600 MB per rank) and the full-domain ray casting on every rank.
+- Speed items 3–5 (buffers reused across transposes, IBM setup, `dgttrf` in every z solve).

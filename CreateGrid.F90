@@ -112,6 +112,12 @@
 !
 
 
+      if (istr.ne.0.and.istr.ne.4.and.istr.ne.6) then
+        if(ismaster) write(6,*) 'CreateGrid: unsupported istr = ',istr, &
+                                ' (use 0, 4 or 6)'
+        call MpiAbort
+      endif
+
       if (istr.eq.0) then
         do j=1,ny
           x2=real(j-1)/real(nym)
@@ -125,7 +131,7 @@
         yc(1)=0.0d0
         do j=2,ny
          y2dp=float(2*j-ny-1)/float(nym)
-         yc(k)=(1+tanh(strr*y2dp)/tstr)*0.5*ylen
+         yc(j)=(1+tanh(strr*y2dp)/tstr)*0.5*ylen
         end do
        end if
 

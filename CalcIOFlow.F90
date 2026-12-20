@@ -82,7 +82,7 @@
           dqb3n(i,j)=-dt*(ga*dvzx2+ro*dvzx2o(i,j))*cou
 
 !    radiative b.c. for dens velocity at the outflow
-          ddnx2=(qbdn(i,j)-dens(i,j,nzm))*udx3c(nz)
+          ddnx2=(qbdn(i,j)-dens(i,j,nzm))*2.*udx3c(nz)
           dqbdn(i,j)=-dt*(ga*ddnx2+ro*ddnx2o(i,j))*cou
 
 !    save data for next time step

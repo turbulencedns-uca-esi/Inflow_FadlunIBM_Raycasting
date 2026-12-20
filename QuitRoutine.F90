@@ -28,10 +28,11 @@
 
       if(normalexit) then
        call mpi_write_continua
-      if(ismaster) then 
-       call write_inflow_vars 
-       call write_outflow_vars 
-      endif
+!     the inflow plane lives on rank 0, the outflow plane and its
+!     radiative BC history on the last rank
+      if(ismaster) call write_inflow_vars
+      if(myid.eq.numtasks-1) call write_outflow_vars
+      call MPI_BARRIER(MPI_COMM_WORLD,ierr)
       else
        call MpiAbort
       endif

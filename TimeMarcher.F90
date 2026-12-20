@@ -27,11 +27,6 @@
         ga=gam(ns)
         ro=rom(ns)
 
-        if(ntime.le.1) then
-         aldto = alm(1)*dt
-        else
-         aldto = al*dt
-        end if
 
         call CalcIOFlow   
 

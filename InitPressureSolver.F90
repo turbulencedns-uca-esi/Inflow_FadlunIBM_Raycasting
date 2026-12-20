@@ -15,6 +15,9 @@
       implicit none
       integer FFTW_EXHAUSTIVE
       parameter(FFTW_EXHAUSTIVE=64)
+      integer FFTW_MEASURE,FFTW_REDFT10,FFTW_REDFT01
+      parameter(FFTW_MEASURE=0,FFTW_REDFT10=5,FFTW_REDFT01=4)
+      integer dctn(1),dctk(1)
       integer ic,jc,j,k,kc,i,jp,km,kp
       integer nymp, nymh, nxmp
 
@@ -122,6 +125,33 @@
 
       call dfftw_plan_dft_r2c_1d(fwd_plan,nxm,xr,xa,FFTW_EXHAUSTIVE)
       call dfftw_plan_dft_c2r_1d(bck_plan,nxm,xr,xa,FFTW_EXHAUSTIVE)
+
+!RO   Uniform y grid: the y Laplacian with Neumann walls is diagonalised
+!     by a DCT (eigenvalues -ak2), so the pressure is solved with an FFT
+!     in x, a DCT in y and a tridiagonal solve in z (SolvePressureDCT).
+!     The z eigendecomposition below is then not needed.
+
+      usedct = (istr.eq.0)
+      if(usedct) then
+        do j=1,nym
+          ak2(j)=2.d0*(1.d0-dcos(pi*dble(j-1)/dble(nym)))*dx2q
+        end do
+!       DCT along y of all nx+1 (packed complex) x-modes of a plane,
+!       dctbuf(i,j): j has stride nx+1
+        allocate(dctbuf(1:nx+1,1:nym))
+        dctn(1)=nym
+        dctk(1)=FFTW_REDFT10
+        call dfftw_plan_many_r2r(dct_fwd,1,dctn,nx+1, &
+                 dctbuf,dctn,nx+1,1,dctbuf,dctn,nx+1,1, &
+                 dctk,FFTW_MEASURE)
+        dctk(1)=FFTW_REDFT01
+        call dfftw_plan_many_r2r(dct_bck,1,dctn,nx+1, &
+                 dctbuf,dctn,nx+1,1,dctbuf,dctn,nx+1,1, &
+                 dctk,FFTW_MEASURE)
+        dctbuf = 0.0d0
+        deallocate(vl,vr,wi,worke)
+        return
+      endif
 
 !RO   Initialize Tensor Solver
 

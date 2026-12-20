@@ -27,7 +27,7 @@
       endif
 
       if (kend.eq.nzm) then
-       kendp=nzm-1
+       kendp=nzm   ! face nzm is advanced too; vz(:,:,nz) holds the outflow value
       else
        kendp=kend
       end if

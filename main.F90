@@ -201,8 +201,11 @@
        call update_both_ghosts(nx,ny,dens,kstart,kend)
 
        tmax = tmax + time
-       
-      endif                                                             
+
+      endif
+
+!     IBM: masks of the forced points for the implicit solves
+      call SetupIBMMask
 
       call CheckDivergence(dmax)
 

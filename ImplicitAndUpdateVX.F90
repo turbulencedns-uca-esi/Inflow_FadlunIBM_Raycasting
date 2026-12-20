@@ -29,7 +29,7 @@
       real    :: codea, codeb
 
       integer :: ie,je,ke,n
-      real :: usaldto,vxe
+      real :: vxe
 
       alre=al/ren
 
@@ -305,7 +305,6 @@
 
         end if     ! kend.eq.nzm
 
-        usaldto = 1./aldto
 !
 !      External boundaries
 !
@@ -316,9 +315,10 @@
          ie=indgeoe(1,n,1)
          je=indgeoe(1,n,2)
          ke=indgeoe(1,n,3)
-         vxe=((al*dt+aldto)*vx(ie,je,ke)-al*dt*vxbo(n))*usaldto
+!        target from the current value at the interpolation point (the
+!        linear-in-time extrapolation that was here is unstable)
+         vxe=vx(ie,je,ke)
          rhs(ic,jc,kc) = -vx(ic,jc,kc) + vxe*distb(1,n)
-         vxbo(n)= vx(ie,je,ke)
         end do
 
         do n=1,npunifx(1)
@@ -330,8 +330,8 @@
 
 
 
-      call SolveImpVX_X
-      call SolveImpVXZ_Y
+      call SolveImpX(1,beta)
+      call SolveImpVXZ_Y(1)
       call SolveImpVX_Z
       
       vx(nx,:,:) = vx(1,:,:)

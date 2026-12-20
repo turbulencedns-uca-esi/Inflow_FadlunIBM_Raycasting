@@ -26,7 +26,7 @@
       integer :: kstartp
 
       integer :: ie,je,ke,n
-      real :: usaldto,vze
+      real :: vze
 
       if(kstart.eq.1) then
        kstartp=2
@@ -128,7 +128,6 @@
       enddo
 
 
-         usaldto = 1./aldto
          do n=1,npunfx(3)
            ic=indgeo(3,n,1)
            jc=indgeo(3,n,2)
@@ -136,12 +135,12 @@
            ie=indgeoe(3,n,1)
            je=indgeoe(3,n,2)
            ke=indgeoe(3,n,3)
-           vze=((al*dt+aldto)*vz(ie,je,ke)-al*dt*vzbo(n))*usaldto
+!          target from the current value at the interpolation point
+           vze=vz(ie,je,ke)
 !
 !      External boundaries
 !
            rhs(ic,jc,kc) = -vz(ic,jc,kc) + vze*distb(3,n)
-           vzbo(n)= vz(ie,je,ke)
          end do
 
         do n=1,npunifx(3)
@@ -152,8 +151,8 @@
         end do
 
 
-      call SolveImpVYZ_X
-      call SolveImpVXZ_Y
+      call SolveImpX(3,beta)
+      call SolveImpVXZ_Y(3)
       call SolveImpVZ_Z
 
       return

@@ -14,6 +14,7 @@
       use local_arrays, only : rhs, dens
       use mpi_param
       use mpih
+      use ibm_mask
       use outflow_vars, only: dqbdn, dqbds
       implicit none
       real, dimension(nz) :: amkl,apkl,ackl,fkl
@@ -60,10 +61,14 @@
             fkl(kc)=rhst(kc,ic,jc)
           end do
 
-          fkl(1) = fkl(1) + dqbds(ic,jc)*ugkks
-          fkl(nzm) = fkl(nzm) + dqbdn(ic,jc)*ugkkn
+          if(.not.ibmkt(1,ic,jc,4)) fkl(1) = fkl(1) + dqbds(ic,jc)*ugkks
+          if(.not.ibmkt(nzm,ic,jc,4)) fkl(nzm) = fkl(nzm) + dqbdn(ic,jc)*ugkkn
 
-          call dgttrs('N',nzm,1,amkT,ackT,apkT,appk,ipkv,fkl,nzm,info)
+          if(lmz(ic,jc,4)) then
+           call TriMaskSolve(nzm,amkl,ackl,apkl,ibmkt(1:nzm,ic,jc,4),fkl)
+          else
+           call dgttrs('N',nzm,1,amkT,ackT,apkT,appk,ipkv,fkl,nzm,info)
+          end if
 
           do kc=1,nzm
             rhst(kc,ic,jc)=fkl(kc)

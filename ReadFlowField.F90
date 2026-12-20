@@ -136,11 +136,19 @@
 !EP   dens
       allocate(densold(1:nxo,1:nyo,kstartog-1:kendog+1))
 
-      call mpi_read_continua(nxo,nyo,nzo,kstartog,kendog,3, &
+!     (dataset 5 = dens; cell-centred, so interpolation case 4)
+      call mpi_read_continua(nxo,nyo,nzo,kstartog,kendog,5, &
        densold(1:nxo,1:nyo,kstartog-1:kendog+1))
 
       call interp(densold,dens(1:nx,1:ny,kstart:kend),nxo,nyo,nzo, &
-       istro3,stro3,3,kstartog,kendog)
+       istro3,stro3,4,kstartog,kendog)
+
+!EP   pr (dataset 4, cell-centred)
+      call mpi_read_continua(nxo,nyo,nzo,kstartog,kendog,4, &
+       densold(1:nxo,1:nyo,kstartog-1:kendog+1))
+
+      call interp(densold,pr(1:nx,1:ny,kstart:kend),nxo,nyo,nzo, &
+       istro3,stro3,4,kstartog,kendog)
 
       deallocate(densold)
 
@@ -156,14 +164,42 @@
       endif
 !RO   Outflow variables
 
+      if(nxo.eq.nx.and.nyo.eq.ny) then
+
       if(kstart.eq.1) call read_inflow_vars
 
 
       if(kend.eq.nzm) call read_outflow_vars
 
+      else
+
+!     The inflow/outflow planes were saved on the old x-y grid and
+!     cannot be read onto the new one: start them from the
+!     interpolated field instead (the outflow BC history restarts).
+      if(kstart.eq.1) then
+       qb1s = 0.0d0
+       qb2s = 0.0d0
+       qbds = 0.0d0
+       qb3s(1:nx,1:ny) = vz(1:nx,1:ny,1)
+      endif
+      if(kend.eq.nzm) then
+       qb1n(1:nx,1:ny) = vx(1:nx,1:ny,nzm)
+       qb2n(1:nx,1:ny) = vy(1:nx,1:ny,nzm)
+       qb3n(1:nx,1:ny) = vz(1:nx,1:ny,nzm)
+       qbdn(1:nx,1:ny) = dens(1:nx,1:ny,nzm)
+       dvxx2o = 0.0d0
+       dvyx2o = 0.0d0
+       dvzx2o = 0.0d0
+       ddnx2o = 0.0d0
+      endif
+
+      endif
+
       call MPI_BCAST(qb1s,nx*ny,MDP,0,MPI_COMM_WORLD,ierr)
       call MPI_BCAST(qb2s,nx*ny,MDP,0,MPI_COMM_WORLD,ierr)
       call MPI_BCAST(qb3s,nx*ny,MDP,0,MPI_COMM_WORLD,ierr)
+      call MPI_BCAST(qbds,nx*ny,MDP,0,MPI_COMM_WORLD,ierr)
+      call MPI_BCAST(qbdn,nx*ny,MDP,numtasks-1,MPI_COMM_WORLD,ierr)
       call MPI_BCAST(qb1n,nx*ny,MDP,numtasks-1,MPI_COMM_WORLD,ierr)
       call MPI_BCAST(qb2n,nx*ny,MDP,numtasks-1,MPI_COMM_WORLD,ierr)
       call MPI_BCAST(qb3n,nx*ny,MDP,numtasks-1,MPI_COMM_WORLD,ierr)

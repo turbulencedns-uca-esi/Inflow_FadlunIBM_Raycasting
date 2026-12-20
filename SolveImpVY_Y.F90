@@ -14,6 +14,7 @@
       use local_arrays, only : rhs
       use mpi_param
       use mpih
+      use ibm_mask
       implicit none
       integer :: jc,kc,ic,info,jpiv(ny)
       real :: betadx
@@ -55,7 +56,11 @@
            enddo
            fjl(ny) = 0.0d0
 
-           call dgttrs('N',ny,1,amjT,acjT,apjT,appj,jpiv,fjl,ny,info)
+           if(lmy(ic,kc,2)) then
+            call TriMaskSolve(ny,amjl,acjl,apjl,ibmk(ic,1:ny,kc,2),fjl)
+           else
+            call dgttrs('N',ny,1,amjT,acjT,apjT,appj,jpiv,fjl,ny,info)
+           end if
 
            do jc=1,ny
             rhs(ic,jc,kc) = fjl(jc)  

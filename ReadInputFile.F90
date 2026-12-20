@@ -42,7 +42,7 @@
 
       call MpiBarrier
 
-      pec = ren/pra
+      pec = ren*pra   ! Peclet = Re*Pr (diffusivity = 1/(Re*Pr))
       pi=2.d0*dasin(1.d0)                          
 
       nx=nxm+1                                                          

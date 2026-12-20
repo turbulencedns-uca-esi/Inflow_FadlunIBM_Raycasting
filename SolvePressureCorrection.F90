@@ -17,7 +17,7 @@
       use AuxiliaryRoutines
       IMPLICIT NONE
       integer i,j,k,kp
-      integer imh
+      integer imh,kz0
       real check_sum
       real alf1, bet1
       real, dimension(nym) :: apph,amph
@@ -30,6 +30,16 @@
       real     xr(nxm)
       complex  xa(nxmh)
       real mck2
+
+!     uniform y grid: FFT/DCT/tridiagonal solver
+      if(usedct) then
+       call SolvePressureDCT
+       return
+      end if
+
+!     z eigenvalue of the constant mode (wr is ~1e-15, not exactly 0):
+!     with kx=0 it gives a singular y system, which is pinned below
+      kz0 = minloc(abs(wr(1:nzm)),1)
 
       call AllocateReal3DArray(dpht,istart,iend,1,ny,1,nz)
 
@@ -86,9 +96,17 @@
          fphj(j) = hmn(j,k)*acphT_b
         end do
 
+        if(imh.eq.1.and.k.eq.kz0) then
+!        mean mode: pin phi(1)=0 instead of factorising a singular
+!        Neumann system
+         acphT(1) = 1.0d0
+         apph(1) = 0.0d0
+         fphj(1) = 0.0d0
+        end if
+
         amphT=amph(2:nym)
         apphT=apph(1:(nym-1))
-   
+
         call dgttrf(nym, amphT, acphT, apphT, appph, phpiv, info)
         call dgttrs('N', nym, 1, amphT, acphT, apphT, appph, phpiv, &
                      fphj, nym, info)

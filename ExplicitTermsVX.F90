@@ -68,7 +68,7 @@
 !     ------------
 !     d   y      
 !
-        h12=( (vy(ic,jp,kc)+vy(im,jp,kc)) &
+        h12=( (vy(ic,jc+1,kc)+vy(im,jc+1,kc)) &
              *(vx(ic,jp,kc)+vx(ic,jc,kc)) &
              -(vy(ic,jc,kc)+vy(im,jc,kc)) &
              *(vx(ic,jc,kc)+vx(ic,jm,kc)) &

@@ -33,7 +33,7 @@
        kendp=kend
       end if
 
-      udx1=dx1*0.25
+      udx1=dx1*0.5
 
       do kc=kstartp,kendp
        kmm=kc-1
@@ -57,12 +57,12 @@
 
       h32=(vy(ic,jp,kc)*(dens(ic,jpp,kc)+dens(ic,jc,kc))- &
            vy(ic,jc,kc)*(dens(ic,jc,kc)+dens(ic,jmm,kc)) &
-          ) *udx2m(jc)*0.25
+          ) *udx2m(jc)*0.5
 
 
       h33=(vz(ic,jc,kp)*(dens(ic,jc,kp)+dens(ic,jc,kc))- &
            vz(ic,jc,kc)*(dens(ic,jc,kc)+dens(ic,jc,kmm)) &
-          )*udx3c(kc)*0.25
+          )*udx3m(kc)*0.5
 
       hro(ic,jc,kc)=-(h31+h32+h33)
 
@@ -89,11 +89,11 @@
 
       h32=(vy(ic,jp,kc)*(dens(ic,jpp,kc)+dens(ic,jc,kc))- &
            vy(ic,jc,kc)*(dens(ic,jc,kc)+dens(ic,jmm,kc)) &
-          ) *udx2m(jc)*0.25
+          ) *udx2m(jc)*0.5
 
        h33=(qbdn(ic,jc)*qb3n(ic,jc) &
           -(vz(ic,jc,kc))*(dens(ic,jc,kc)+dens(ic,jc,kmm)) &
-          *0.5)*udx3m(kc)*0.5
+          *0.5)*udx3m(kc)
 
          hro(ic,jc,kc)=-(h31+h32+h33)
         enddo
@@ -118,11 +118,11 @@
 
       h32=(vy(ic,jp,kc)*(dens(ic,jpp,kc)+dens(ic,jc,kc))- &
            vy(ic,jc,kc)*(dens(ic,jc,kc)+dens(ic,jmm,kc)) &
-          ) *udx2m(jc)*0.25
+          ) *udx2m(jc)*0.5
 
          h33=-(qbds(ic,jc)*qb3s(ic,jc) &
-             -vz(ic,jc,kc)*(dens(ic,jc,kc)+dens(ic,jc,kp)) &
-             *0.5)*udx3m(kc)      *0.5
+             -vz(ic,jc,kp)*(dens(ic,jc,kc)+dens(ic,jc,kp)) &
+             *0.5)*udx3m(kc)
 
          hro(ic,jc,kc)=-(h31+h32+h33)
         enddo

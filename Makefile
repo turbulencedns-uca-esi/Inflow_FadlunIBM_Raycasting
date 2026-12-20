@@ -67,8 +67,8 @@ OBJECTS = CalcMaxCFL.o  AuxiliaryRoutines.o   \
           param.o CorrectPressure.o InitTimeMarcherScheme.o \
           tripvmy_line.o TimeMarcher.o CorrectVelocity.o CheckMaxVel.o InitPressureSolver.o ReadInputFile.o \
           interp.o DefineIBMObject.o InitArrays.o MpiAuxRoutines.o \
-          SolvePressureCorrection.o  um_ib.o QuitRoutine.o LocateLargeDivergence.o \
-	  SolveImpTemp_Z.o SolveImpVX_X.o SolveImpVX_Z.o SolveImpVXZ_Y.o SolveImpVY_Y.o SolveImpVY_Z.o SolveImpVYZ_X.o SolveImpVZ_Z.o \
+          SolvePressureCorrection.o SolvePressureDCT.o um_ib.o QuitRoutine.o LocateLargeDivergence.o \
+	  SolveImpTemp_Z.o SolveImpVX_Z.o SolveImpVXZ_Y.o SolveImpVY_Y.o SolveImpVY_Z.o SolveImpVZ_Z.o SolveImpX.o TriPeriodicConst.o IBMMask.o \
           CalcIOFlow.o UpdateIOBCs.o Dump3DFiles.o hdf_read_2d.o ImplicitAndUpdateTemp.o ExplicitTermsTemp.o \
 
 

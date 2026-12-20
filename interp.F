@@ -108,7 +108,9 @@
         enddo
        endif
 
-       if(kendo.ge.nzo) then
+!     (kendo is at most nzo-1: the outflow plane nzo is not in the
+!      restart file, so it is extrapolated wherever it is needed)
+       if(kendo.ge.nzo-1) then
         do i=1,nxo
           do j=1,nyo
             arrold(i,j,nzo)=2.0*arrold(i,j,nzo-1)-arrold(i,j,nzo-2)

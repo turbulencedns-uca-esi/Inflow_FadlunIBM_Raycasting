@@ -30,7 +30,7 @@
       real    :: codea, codeb
 
       integer :: ie,je,ke,n
-      real :: usaldto,vye
+      real :: vye
 
       alre=al/ren
       udx1q=dx1q
@@ -160,7 +160,6 @@
             end do
            end if
 
-         usaldto = 1./aldto
          do n=1,npunfx(2)
              ic=indgeo(2,n,1)
              jc=indgeo(2,n,2)
@@ -168,12 +167,12 @@
              ie=indgeoe(2,n,1)
              je=indgeoe(2,n,2)
              ke=indgeoe(2,n,3)
-             vye=((al*dt+aldto)*vy(ie,je,ke)-al*dt*vybo(n))*usaldto
+!            target from the current value at the interpolation point
+             vye=vy(ie,je,ke)
 !
 !     External boundaries
 !
              rhs(ic,jc,kc) = -vy(ic,jc,kc) + vye*distb(2,n)
-             vybo(n)= vy(ie,je,ke)
 
          end do
 
@@ -185,7 +184,7 @@
         end do
 
 
-      call SolveImpVYZ_X
+      call SolveImpX(2,beta)
       call SolveImpVY_Y
       call SolveImpVY_Z
 

@@ -7,13 +7,16 @@
 !     vx/vz in the y-direction                            !
 !                                                         !
 !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
-      subroutine SolveImpVXZ_Y
+      subroutine SolveImpVXZ_Y(l)
 
 !RO   Solves tridiagonal system in j direction
+!     l = component (1=vx, 3=vz, 4=dens) for the IBM mask
       use param
       use local_arrays, only : rhs
       use mpi_param, only: kstart,kend
+      use ibm_mask
       implicit none
+      integer, intent(in) :: l
       integer :: jc,kc,ic,jpiv(nym),info
       real :: betadx
       real, dimension(ny):: amjl,apjl,acjl,fjl
@@ -42,7 +45,11 @@
          fjl(jc)=rhs(ic,jc,kc)
         enddo
 
-        call dgttrs('N',nym,1,amjT,acjT,apjT,appj,jpiv,fjl,nym,info)
+        if(lmy(ic,kc,l)) then
+         call TriMaskSolve(nym,amjl,acjl,apjl,ibmk(ic,1:nym,kc,l),fjl)
+        else
+         call dgttrs('N',nym,1,amjT,acjT,apjT,appj,jpiv,fjl,nym,info)
+        end if
 
         do jc=1,nym
          rhs(ic,jc,kc) = fjl(jc)  

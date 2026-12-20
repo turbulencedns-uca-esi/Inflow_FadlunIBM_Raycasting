@@ -63,6 +63,11 @@
         real, allocatable, dimension(:) :: amphj,apphj,acphj
         real, allocatable, dimension(:) :: amphk,acphk,apphk
         integer*8 :: fwd_plan,bck_plan
+!       DCT pressure solve, used when y is uniform (istr=0):
+!       FFT in x, DCT-II/III in y, tridiagonal solve in z
+        logical :: usedct = .false.
+        integer*8 :: dct_fwd,dct_bck
+        real, allocatable, dimension(:,:) :: dctbuf
 
 
 !===========================================================
@@ -70,7 +75,7 @@
         integer  :: nym, nzm, nxm
         real :: ren,pec,pra
         real :: pi
-        real :: al,ga,ro,aldto
+        real :: al,ga,ro
         real :: beta
         real :: qqmax,qqtot
         real :: re
@@ -180,9 +185,22 @@
         integer,dimension(4) :: npunifx,npunfx
         real,dimension(4,mpun) :: distb
         integer, dimension(4,mpun):: ntribfx
-        real,dimension(mpun) :: vxbo,vybo,vzbo,dnbo
         real, dimension(mpun) :: temb
 
       end module ibm_param
+!====================================================
+      module ibm_mask
+!       Masks of the points where the IBM imposes the value of
+!       component l (1=vx, 2=vy, 3=vz, 4=dens): forcing points and
+!       inside points. The implicit solves replace these rows by the
+!       identity so that the imposed value is not diffused.
+        implicit none
+!       ibmk(i,j,k,l)  : slab layout (1:nx,1:ny,kstart:kend)
+!       ibmkt(k,i,j,l) : transposed layout (1:nz,1:nx,jstart:jend)
+        logical, allocatable, dimension(:,:,:,:) :: ibmk, ibmkt
+!       line flags: a line contains at least one masked point
+        logical, allocatable, dimension(:,:,:) :: lmx, lmy, lmz
+      end module ibm_mask
+!====================================================
 !====================================================
 

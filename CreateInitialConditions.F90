@@ -43,7 +43,7 @@
       kc=nz
       endif
       if((kc.gt.240).and.(kc.lt.280)) then
-      do j=1,30
+      do j=1,min(30,nym)   ! scalar blob next to the lower wall (grid-index based)
        do i=1,nx
         dens(i,j,k)=1.0
        end do

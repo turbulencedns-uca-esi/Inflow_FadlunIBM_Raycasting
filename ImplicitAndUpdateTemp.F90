@@ -26,7 +26,7 @@
       integer :: kstartp,kendp
 
       integer :: ie,je,ke,n
-      real :: usaldto,q3e
+      real :: q3e
 
       if(kstart.eq.1) then
        kstartp=2
@@ -155,7 +155,6 @@
       
 
        
-         usaldto = 1./aldto
          do n=1,npunfx(4)
            ic=indgeo(4,n,1)
            jc=indgeo(4,n,2)
@@ -163,18 +162,18 @@
            ie=indgeoe(4,n,1)
            je=indgeoe(4,n,2)
            ke=indgeoe(4,n,3)
-           dne=((al*dt+aldto)*dens(ie,je,ke)-al*dt*dnbo(n))*usaldto
+!          target from the current value at the interpolation point
+           dne=dens(ie,je,ke)
 !
 !      External boundaries
 !
            rhs(ic,jc,kc) = -dens(ic,jc,kc) + dne*distb(4,n) &
              +(1.-distb(4,n))*temb(n)
-           dnbo(n)= dens(ie,je,ke)
          end do
 
 
-      call SolveImpVYZ_X
-      call SolveImpVXZ_Y
+      call SolveImpX(4,beta)
+      call SolveImpVXZ_Y(4)
       call SolveImpTemp_Z
 
       return

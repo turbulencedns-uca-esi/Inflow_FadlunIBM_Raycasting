@@ -138,6 +138,11 @@
                    itmp = isclive3d(i,j,k,nx,ny,nz,ibpoint)
                    if (itmp.eq. 0) then
                       nintf(loop) = nintf(loop) + 1
+                      if (nintf(loop).gt.mpun) then
+                         write(*,*) 'ibgrid3d: too many forcing points', &
+                                    ' for component ',loop,'; increase mpun'
+                         stop
+                      endif
                       call int3d(i,j,k,nx,ny,nz,xp,yp,zp,mpugeo,nb,xyzb,nxyz,ibpoint,ie,je,ke,wp,xm,ym,zm,ntrp)
  
                       if (loop.eq.4)then
@@ -174,6 +179,11 @@
  
                    if (itmp.eq.-1) then
                       nins(loop) = nins(loop) + 1
+                      if (nins(loop).gt.mpuni) then
+                         write(*,*) 'ibgrid3d: too many inside points', &
+                                    ' for component ',loop,'; increase mpun'
+                         stop
+                      endif
                       indgeoi(loop,nins(loop),1)=i
                       indgeoi(loop,nins(loop),2)=j
                       indgeoi(loop,nins(loop),3)=k
@@ -338,8 +348,7 @@
           kp = min(nk,k+1)
           if (i.eq.1 ) im = ni !---periodicità su X
           if (i.eq.ni) ip = 1    !---periodicità su X
-          if (j.eq.1 ) jm = nj !---periodicità su Y
-          if (j.eq.nj) jp = 1    !---periodicità su Y
+!         y is wall-bounded: no periodic wrap (jm/jp are clamped above)
 
 
           ibv0  = ibcc (i ,j ,k )
@@ -408,8 +417,7 @@
           kp = min(nz,k+1)
           if (i.eq.1 ) im = nx   !---periodicità su X    
           if (i.eq.nx) ip = 1
-          if (j.eq.1 ) jm = ny   !---periodicità su Y
-          if (j.eq.ny) jp = 1
+!         y is wall-bounded: no periodic wrap (jm/jp are clamped above)
 
 
           ibv0  = ibcc (i ,j ,k )
@@ -581,7 +589,13 @@
                endif
 7382        enddo
 
-!          if (id.eq.0) write(*,*)'Error' 
+!         No valid wall crossing was found along any grid line. Do not
+!         keep a self-referencing target (ie=i, distb=1): force the point
+!         to the body value instead (distb=0).
+          if (id.eq.0) then
+             wp = 0.0
+             ntrp = 0
+          endif
 
           if (id.eq.1)ie=im
           if (id.eq.2)ie=ip
@@ -618,7 +632,8 @@
           integer nb,ni,nj,nk,iflag,icross,ncross,i1,i2,isave,n,nins,next,mpugeo,found
           integer ibs(ni,nj,nk),i,j,k,nii,nif,nji,njf,nki,nkf,ica
           real xyzb(mpugeo,9),x(ni,nj),y(ni,nj),z(nk)
-          real xcc,ycc,zcc,xm,ym,zm,zcross(100),zcrosso(100),ztmin
+          integer, parameter :: mcross=1000
+          real xcc,ycc,zcc,xm,ym,zm,zcross(mcross),zcrosso(mcross),ztmin
           real xa,ya,za,xb,yb,zb,xc,yc,zc
 
           nins=0
@@ -645,6 +660,11 @@
                       call segtriint(xcc,ycc,-100.,xcc,ycc,100.,xa,ya,za,xb,yb,zb,xc,yc,zc,xm,ym,zm,iflag)
                       if (iflag.eq.1) then
                          icross = icross+1
+                         if (icross.gt.mcross) then
+                            write(*,*) 'tag3d: more than ',mcross, &
+                                       ' ray crossings; increase mcross'
+                            stop
+                         endif
                          zcross(icross) = zm
                       endif
                    endif
@@ -750,6 +770,11 @@
 
           if (string.eq.'outer') then
              j = j+1
+             if (j.gt.mpugeo) then
+                write(*,*) 'readgeo3d: STL has more than ',mpugeo, &
+                           ' triangles; increase mpugeo'
+                stop
+             endif
              read(11,*)string,(xyzb(j,i),i=1,3)
              read(11,*)string,(xyzb(j,i),i=4,6)
              read(11,*)string,(xyzb(j,i),i=7,9)

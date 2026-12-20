@@ -13,6 +13,7 @@
       use local_arrays, only : vz,rhs
       use mpi_param
       use outflow_vars
+      use ibm_mask
       implicit none
       real, dimension(nz) :: amkl,apkl,ackl, fkl
       real :: amkT(nz-1),apkT(nz-1)
@@ -74,7 +75,11 @@
           enddo
           fkl(nz)=dqb3n(ic,jc)
           
-          call dgttrs('N',nz,1,amkT,ackT,apkT,appk,ipkv,fkl,nz,info)
+          if(lmz(ic,jc,3)) then
+           call TriMaskSolve(nz,amkl,ackl,apkl,ibmkt(1:nz,ic,jc,3),fkl)
+          else
+           call dgttrs('N',nz,1,amkT,ackT,apkT,appk,ipkv,fkl,nz,info)
+          end if
 
          do kc=1,nzm
           rhst(kc,ic,jc)= fkl(kc)
