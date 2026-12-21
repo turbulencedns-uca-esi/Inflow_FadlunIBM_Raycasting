@@ -11,7 +11,7 @@
 
       subroutine ExplicitTermsVY
       use param
-      use local_arrays, only: vy,vz,dph,vx
+      use local_arrays, only: vy,vz,dph,vx,dens
       use mpi_param, only: kstart,kend
       use outflow_vars
       implicit none
@@ -65,7 +65,9 @@
            *(vy(ic,jm,kc)+vy(ic,jc,kc)) &
           )*udx2c(jc)*0.25d0
 
-      dph(ic,jc,kc)=-(h21+h22)
+!     buoyancy (Boussinesq): +fconv*dens, dens averaged to the vy face
+      dph(ic,jc,kc)=-(h21+h22) &
+                    +fconv*0.5d0*(dens(ic,jc,kc)+dens(ic,jm,kc))
        enddo
       enddo
 !$OMP  END PARALLEL DO

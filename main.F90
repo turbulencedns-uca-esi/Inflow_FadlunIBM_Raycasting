@@ -1,7 +1,7 @@
       program papero
       use mpih
       use mpi_param
-      use local_arrays, only: vy,vz,pr,vx,dens
+      use local_arrays, only: vy,vz,pr,vx,dens,dage
       use param
       use hdf5
       use ibm_param
@@ -60,7 +60,6 @@
       
       call HdfStart
 
-!      call initstst
       call CreateGrid
       call InitPressureSolver
 
@@ -121,6 +120,7 @@
        call update_both_ghosts(nx,ny,vy,kstart,kend)
        call update_both_ghosts(nx,ny,vz,kstart,kend)
        call update_both_ghosts(nx,ny,dens,kstart,kend)
+       if(iage.eq.1) call update_both_ghosts(nx,ny,dage,kstart,kend)
 
        ntime=0                                                         
        time=0.d0
@@ -136,10 +136,14 @@
        call update_both_ghosts(nx,ny,vy,kstart,kend)
        call update_both_ghosts(nx,ny,vz,kstart,kend)
        call update_both_ghosts(nx,ny,dens,kstart,kend)
+       if(iage.eq.1) call update_both_ghosts(nx,ny,dage,kstart,kend)
 
        tmax = tmax + time
 
       endif
+
+!     3D statistics (istat=1): allocate, or continue them (STAREAD=1)
+      call InitStats
 
 !     IBM: masks of the forced points for the implicit solves
       call SetupIBMMask
@@ -215,7 +219,13 @@
          call CheckDivergence(dmax)
          if(dmax.gt.resid) errorcode=169 !If velocity field not solenoidal, stop
 
+         call WriteLiveMonitor
+
         end if
+
+!       statistics every tout after tsta (not at the first step of a
+!       run, so a restarted run samples the same times)
+        if(time.gt.tsta.and.mod(time,tout).lt.dt) call UpdateStats
 
         if((mod(time,tframe).lt.dt).and.flagmov) call Dump3DFiles
           

@@ -249,13 +249,12 @@ c==================================================
       
       if(allocated(offsetf)) deallocate(offsetf)
       
-!     (allocated in InitArrays whether or not STATS is defined)
-      if(allocated(vx_me)) deallocate(vx_me)
-      if(allocated(vy_me)) deallocate(vy_me)
-      if(allocated(vz_me)) deallocate(vz_me)
-      if(allocated(vx_rms)) deallocate(vx_rms)
-      if(allocated(vy_rms)) deallocate(vy_rms)
-      if(allocated(vz_rms)) deallocate(vz_rms)
+!     statistics and age of air
+      if(allocated(stat)) deallocate(stat)
+      if(allocated(statname)) deallocate(statname)
+      if(allocated(dage)) deallocate(dage)
+      if(allocated(hag)) deallocate(hag)
+      if(allocated(ruag)) deallocate(ruag)
     
       end subroutine mem_dealloc
 c================================================
@@ -263,7 +262,7 @@ c================================================
       use param
       use mpih
       use mpi_param, only: kstart,kend
-      use local_arrays, only: vy,vz,vx,pr,dens
+      use local_arrays, only: vy,vz,vx,pr,dens,dage
       use hdf5
       use ibm_param
       use AuxiliaryRoutines
@@ -508,6 +507,10 @@ c================================================
       call h5sclose_f(slabspace, hdf_error)
       call h5fclose_f(file_id, hdf_error)
       call h5sclose_f(filespace, hdf_error)
+
+c     age of air
+      if(iage.eq.1) call HdfWriteSlab3D('continua_dage.h5','dage',
+     &   dage(1:nx,1:ny,kstart:kend),nx,ny,kstart,kend,nzm,.true.)
       
       if (myid .eq. 0) then
        open(13,file='continua_grid.dat',status='unknown')
@@ -574,6 +577,9 @@ c================================================
         case (5)
           dsetname = trim('dens')
           filnam1 = trim('continua_dens.h5')
+        case (6)
+          dsetname = trim('dage')
+          filnam1 = trim('continua_dage.h5')
       end select
 
 !RO   Set offsets and element counts

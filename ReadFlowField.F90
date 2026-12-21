@@ -12,7 +12,7 @@
       subroutine ReadFlowField
       use mpih
       use mpi_param, only: kstart,kend
-      use local_arrays, only: vy,vz,vx,pr,dens
+      use local_arrays, only: vy,vz,vx,pr,dens,dage
       use outflow_vars
       use param
       IMPLICIT NONE
@@ -28,6 +28,7 @@
       integer, parameter :: ghosts = 50 ! min(ghosts) = 1
       integer           :: kstartog,kendog
       integer, allocatable, dimension(:) :: countko
+      logical :: agefile
 
       
 !EP   Reading old grid information by rank0
@@ -156,6 +157,19 @@
       call interp(densold,dens(1:nx,1:ny,kstart:kend),nxo,nyo,nzo, &
        istro3,stro3,istroy,stroy,4,kstartog,kendog)
 
+!     age of air (dataset 6), if solved and saved
+      if(iage.eq.1) then
+       inquire(file='continua_dage.h5',exist=agefile)
+       if(agefile) then
+        call mpi_read_continua(nxo,nyo,nzo,kstartog,kendog,6, &
+         densold(1:nxo,1:nyo,kstartog-1:kendog+1))
+        call interp(densold,dage(1:nx,1:ny,kstart:kend),nxo,nyo,nzo, &
+         istro3,stro3,istroy,stroy,4,kstartog,kendog)
+       else
+        if(ismaster) write(6,*) 'No continua_dage.h5: age of air starts at 0'
+       endif
+      endif
+
 !EP   pr (dataset 4, cell-centred)
       call mpi_read_continua(nxo,nyo,nzo,kstartog,kendog,4, &
        densold(1:nxo,1:nyo,kstartog-1:kendog+1))
@@ -173,6 +187,14 @@
       call mpi_read_continua(nx,ny,nz,kstart,kend,3,vz)
       call mpi_read_continua(nx,ny,nz,kstart,kend,4,pr)
       call mpi_read_continua(nx,ny,nz,kstart,kend,5,dens)
+      if(iage.eq.1) then
+       inquire(file='continua_dage.h5',exist=agefile)
+       if(agefile) then
+        call mpi_read_continua(nx,ny,nz,kstart,kend,6,dage)
+       else
+        if(ismaster) write(6,*) 'No continua_dage.h5: age of air starts at 0'
+       endif
+      endif
 
       endif
 !RO   Outflow variables
@@ -205,6 +227,10 @@
        dvyx2o = 0.0d0
        dvzx2o = 0.0d0
        ddnx2o = 0.0d0
+       if(iage.eq.1) then
+        qban(1:nx,1:ny) = dage(1:nx,1:ny,nzm)
+        ddax2o = 0.0d0
+       endif
       endif
 
       endif
@@ -214,6 +240,7 @@
       call MPI_BCAST(qb3s,nx*ny,MDP,0,MPI_COMM_WORLD,ierr)
       call MPI_BCAST(qbds,nx*ny,MDP,0,MPI_COMM_WORLD,ierr)
       call MPI_BCAST(qbdn,nx*ny,MDP,numtasks-1,MPI_COMM_WORLD,ierr)
+      call MPI_BCAST(qban,nx*ny,MDP,numtasks-1,MPI_COMM_WORLD,ierr)
       call MPI_BCAST(qb1n,nx*ny,MDP,numtasks-1,MPI_COMM_WORLD,ierr)
       call MPI_BCAST(qb2n,nx*ny,MDP,numtasks-1,MPI_COMM_WORLD,ierr)
       call MPI_BCAST(qb3n,nx*ny,MDP,numtasks-1,MPI_COMM_WORLD,ierr)

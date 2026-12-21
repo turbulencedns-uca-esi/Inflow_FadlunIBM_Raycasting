@@ -12,7 +12,7 @@
       use param
       use mpih
       use mpi_param, only: kstart,kend
-      use local_arrays, only: dens, vx, vy, vz
+      use local_arrays, only: dens, vx, vy, vz, dage
       use hdf5
       implicit none
 
@@ -227,6 +227,10 @@
 
 !Final close
       call h5sclose_f(filespace,hdf_error)
+
+!     age of air
+      if(iage.eq.1) call HdfWriteSlab3D('movie/aa_'//ipfi//'.h5','aa', &
+         dage(1:nxm,1:nym,kstart:kend),nxm,nym,kstart,kend,nzm,.true.)
 
       end subroutine Dump3DFiles
       

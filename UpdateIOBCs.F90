@@ -37,6 +37,12 @@
       enddo
 
 
+!     age of air (inflow value stays 0)
+      if(iage.eq.1) then
+       qbas = qbas+dqbas
+       qban = qban+dqban
+      endif
+
       return
       end
 

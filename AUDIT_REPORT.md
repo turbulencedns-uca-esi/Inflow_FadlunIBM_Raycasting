@@ -1,6 +1,6 @@
 # Audit: Inflow_FadlunIBM_Raycasting
 
-Audited commit `50ae0c0`. The high-, medium- and low-severity items are now fixed, and a DCT pressure solve is added for uniform y. See [Fixes applied](#fixes-applied), [Medium fixes](#medium-fixes-second-pass), [IBM memory](#ibm-memory-third-pass) and [Low items](#low-items-fourth-pass) at the end.
+Audited commit `50ae0c0`. The high-, medium- and low-severity items are now fixed, a DCT pressure solve is added for uniform y, and age of air, buoyancy and 3D statistics are added. See [Fixes applied](#fixes-applied), [Medium fixes](#medium-fixes-second-pass), [IBM memory](#ibm-memory-third-pass), [Low items](#low-items-fourth-pass) and [Age of air, buoyancy and statistics](#age-of-air-buoyancy-and-statistics-fifth-pass) at the end.
 
 **Code layout.** x is periodic. y is wall-bounded (stretchable). z is the streamwise inflow/outflow direction, decomposed into MPI slabs. The pressure solve uses:
 - FFT in x,
@@ -240,6 +240,69 @@ All runs use `-O0 -fcheck=all` and are bounds-clean.
   - An old-format file is read with a warning and gives bit-identical fields.
 - **STL errors:** a missing STL and a truncated ASCII STL each stop with their message.
 - **Divergence failure** (`resid=1e-30`, 2 ranks): both ranks print their count and the location of their largest divergence.
+
+
+## Age of air, buoyancy and statistics (fifth pass)
+
+These features come from a second version of the code (inflowmoba). They were rebuilt on the corrected code rather than copied, because the copies brought back bugs that were already fixed: the z flux used `udx3c` and the inflow face used `vz(kc)`; the implicit age solve used the momentum diffusivity (B7) and velocity wall coefficients; there was no IBM treatment; and the OpenMP continuation lines were the dropped `!$OMP&` kind.
+
+**New entries in bou.in.** These are optional; without them the run behaves as before.
+
+```
+ TEMB
+ 0.0
+ FCONV  IAGE  ISTAT
+ 0.0    0     0
+```
+
+| entry | meaning |
+|---|---|
+| `FCONV` | Boussinesq buoyancy: `+fconv*dens` in the vy (wall-normal) equation, with `dens` averaged to the vy face. It is added to the explicit terms, like the advection. 0 keeps the scalar passive. |
+| `IAGE` | 1 solves the age of air `dage`. |
+| `ISTAT` | 1 accumulates 3D statistics once `time > TSTA`. `TSTA` is now real; it used to be an integer, so 50.5 was truncated. `STAREAD=1` continues the statistics of the previous run. |
+
+**Scalar routines.** `ExplicitTermsTemp`, `ImplicitAndUpdateTemp` and `SolveImpTemp_Z` became `ExplicitTermsScalar`, `ImplicitAndUpdateScalar` and `SolveImpScalar_Z`. They take the scalar, its RK arrays and its inflow/outflow planes as arguments. The temperature and the age go through the same code, so they share every earlier fix: `1/Pe` diffusivity in both the explicit and implicit parts, adiabatic side walls, the IBM masks, and the inflow/outflow fluxes.
+
+**Age of air.** `dage` has a source of 1, is 0 at the inflow and has a convective (radiative) outflow condition like the temperature. On the IBM body it has zero normal gradient: each forcing point takes the value of its interpolation neighbour, and inside points are set to 0. A fixed age on a solid wall would make no sense. Restart files:
+
+- `continua_dage.h5`, plus `qban` and `ddax2o` in `continua_outflow.h5`.
+- If either is missing (an older run, or `IAGE` just switched on), the age starts at 0 and the run continues.
+
+With `IMOVIE=1` the age also gets movie frames, `movie/aa_*.h5`.
+
+**3D statistics** (`StatRoutines.F90`). These are sums over N samples, one sample every `tout` after `tsta`. Everything is at cell centres, with velocities interpolated from the faces, so Reynolds stresses follow directly, e.g. ⟨u′v′⟩ = `vxvy_me`/N − (`Vx_mean`/N)(`Vy_mean`/N).
+
+- Datasets: the means of vx, vy, vz, pr, dens; their sums of squares (`*_rms`); `vxvy`, `vxvz`, `vyvz`; velocity×dens; `h31/h32/h33_me`, the x/y/z parts of the advective flux divergence of dens, discretised as in the solver.
+- With `IAGE=1`, also the same set for the age (`do_*`, `v*do_me`).
+- Dataset names follow inflowmoba, so existing post-processing can be reused. Note that inflowmoba kept the velocity means and variances at faces, and these are now at cell centres.
+- The files are written with the restart files at the end of a run: `stafield_data.h5`, and `stafield_master.h5` with N (`averaging_time`), Re, Pr, fconv, tsta and the coordinates.
+- Memory: 18 arrays, or 23 with age, at 8 bytes per cell each. That is about 2.4–3 GB in total at 256³, hence the switch.
+
+**Monitors**, written every `tout` by rank 0:
+- `nusse.out`: time, ⟨dens⟩, dens_out, ⟨age⟩, qinf, qout, the rms of vx, vy and vz, dt, age_out.
+- `rms_vel.out`: time, the rms of vx, vy and vz, |u|_rms.
+
+⟨·⟩ is the volume mean, weighted by cell volume. `*_out` is the flux-weighted mean over the outflow plane. In inflowmoba `rms_vel.out` divided the sum by `dx1·dx2·dx3`, which is not an rms; that is corrected here. These files were opened before but never written.
+
+Restart files were already written only at the end of a run, and the statistics follow the same rule.
+
+### Verification of the fifth pass
+
+All runs use `-O0 -fcheck=all` and are bounds-clean.
+
+| test | result |
+|---|---|
+| Defaults (`FCONV=0`, no age, no statistics) against the previous code, STL case, 100 steps, 1 and 3 ranks | bit-identical |
+| `IAGE=1 ISTAT=1` with `FCONV=0` | velocities, pressure and dens bit-identical (age and statistics do not feed back) |
+| Everything on (`FCONV=1`, hot body `TEMB=1`, age, statistics), 1 against 3 ranks | all 51 datasets (fields, age, statistics) bit-identical |
+| Buoyancy: hot body, `FCONV` 0 against 1, 300 steps | mean vy in the warm fluid (dens > 0.05) rises from +0.022 to +0.116 |
+| Age in plug flow (no body, free-slip, U=1, L=4, t≈10) | age = z to 1e-4 up to z=2, within 0.05 near the outflow (still settling); flat across x–y to 2e-15; ⟨age⟩=2.001, age_out=3.99 |
+| One statistics sample (the last step) | every dataset equals the final fields at cell centres exactly |
+| Restart: 100 steps against 50 + 50 with `STAREAD=1` | statistics (17 samples), age and flow bit-identical |
+| Restart from a run without age, now with `IAGE=1` | the age starts at 0 and the run continues |
+| Movie output and repository Makefile | `aa_*.h5` frames are written; `make -j8` builds |
+
+The same restart test showed that the statistics were also sampled at the first step of every run, so a restarted run gained one extra sample. Sampling now happens only every `tout`. `h31/h32/h33_me` and the zero-gradient condition on the body were not checked against an independent reference.
 
 ### Still open
 

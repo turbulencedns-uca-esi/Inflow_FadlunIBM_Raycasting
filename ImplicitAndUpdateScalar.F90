@@ -1,22 +1,37 @@
 !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
 !                                                         ! 
-!    FILE: ImplicitAndUpdateTemp.F90                      !
-!    CONTAINS: subroutine ImplicitAndUpdateTemp           !
+!    FILE: ImplicitAndUpdateScalar.F90                    !
+!    CONTAINS: subroutine ImplicitAndUpdateScalar         !
 !                                                         ! 
 !    PURPOSE: Compute the linear terms associated to      !
-!     the temperature and call the implicit solver.       !
+!     a scalar and call the implicit solver.              !
 !     After this routine, the temperature has been        !
 !     updated to the new timestep                         !
 !                                                         !
 !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
 
-      subroutine ImplicitAndUpdateTemp
+      subroutine ImplicitAndUpdateScalar(s,hs,rus,qs,qn,dqs,dqn, &
+                                         neumann,sbody)
+!
+!     RK substep of a cell-centred scalar s (temperature or age of
+!     air): diffusivity 1/pec, explicit terms hs (rus: previous
+!     substep), inflow/outflow values qs/qn and their increments
+!     dqs/dqn. IBM: neumann=.false. imposes sbody on the body surface
+!     (Fadlun interpolation); neumann=.true. imposes zero normal
+!     gradient (the forcing point takes its neighbour's value). Inside
+!     points are set to sbody in both cases.
+!
       use param
-      use local_arrays, only: dens,ruro,hro,rhs
+      use local_arrays, only: rhs
       use mpi_param, only: kstart,kend
       use ibm_param
-      use outflow_vars, only: qbdn, qbds
       implicit none
+      real, intent(inout) :: s(1:nx,1:ny,kstart-1:kend+1)
+      real, intent(in) :: hs(1:nx,1:ny,kstart:kend)
+      real, intent(inout) :: rus(1:nx,1:ny,kstart:kend)
+      real, intent(in) :: qs(nx,ny), qn(nx,ny)
+      real, intent(in) :: dqs(nx,ny), dqn(nx,ny), sbody
+      logical, intent(in) :: neumann
       integer :: jc,kc,km,kp,jp,jm,ic,ip,im
       real    :: udx3
       real    :: ddnx,ddny,ddnz,dcdn
@@ -66,15 +81,15 @@
  
 !   diffusion terms
  
-        ddnx=(dens(im,jc,kc)-2.0*dens(ic,jc,kc)+dens(ip,jc,kc))*udx1q
-        ddny=dens(ic,jp,kc)*appj+dens(ic,jc,kc)*accj+dens(ic,jm,kc)*ammj
-        ddnz=dens(ic,jc,kp)*app+dens(ic,jc,kc)*acc+dens(ic,jc,km)*amm
+        ddnx=(s(im,jc,kc)-2.0*s(ic,jc,kc)+s(ip,jc,kc))*udx1q
+        ddny=s(ic,jp,kc)*appj+s(ic,jc,kc)*accj+s(ic,jm,kc)*ammj
+        ddnz=s(ic,jc,kp)*app+s(ic,jc,kc)*acc+s(ic,jc,km)*amm
         dcdn=ddny+ddnz+ddnx
 
-        rhs(ic,jc,kc)=(ga*hro(ic,jc,kc)+ro*ruro(ic,jc,kc) &
+        rhs(ic,jc,kc)=(ga*hs(ic,jc,kc)+ro*rus(ic,jc,kc) &
                           +alre*dcdn)*dt 
 
-        ruro(ic,jc,kc)=hro(ic,jc,kc)
+        rus(ic,jc,kc)=hs(ic,jc,kc)
 
          enddo
         enddo
@@ -99,19 +114,19 @@
  
 !  conduction terms
  
-          ddnx=(dens(ip,jc,kc)-dens(ic,jc,kc)*2.+dens(im,jc,kc))*udx1q
+          ddnx=(s(ip,jc,kc)-s(ic,jc,kc)*2.+s(im,jc,kc))*udx1q
 
-          ddny=dens(ic,jp,kc)*apscj(jc) &
-               +dens(ic,jc,kc)*acscj(jc) &
-               +dens(ic,jm,kc)*amscj(jc)
+          ddny=s(ic,jp,kc)*apscj(jc) &
+               +s(ic,jc,kc)*acscj(jc) &
+               +s(ic,jm,kc)*amscj(jc)
 
-          ddnz=((dens(ic,jc,kp)-dens(ic,jc,kc))*codea   -  &
-                 (dens(ic,jc,kc)-qbds(ic,jc) )*codeb*2. )
+          ddnz=((s(ic,jc,kp)-s(ic,jc,kc))*codea   -  &
+                 (s(ic,jc,kc)-qs(ic,jc) )*codeb*2. )
  
           dcdn=ddny+ddnz+ddnx
 
-        rhs(ic,jc,kc)=(ga*hro(ic,jc,kc)+ro*ruro(ic,jc,kc)+alre*dcdn)*dt
-        ruro(ic,jc,kc)=hro(ic,jc,kc)
+        rhs(ic,jc,kc)=(ga*hs(ic,jc,kc)+ro*rus(ic,jc,kc)+alre*dcdn)*dt
+        rus(ic,jc,kc)=hs(ic,jc,kc)
 
         end do
         end do
@@ -136,19 +151,19 @@
 !
 !   second deriv
 !
-         ddnx=(dens(ip,jc,kc)-dens(ic,jc,kc)*2.+dens(im,jc,kc))*udx1q
+         ddnx=(s(ip,jc,kc)-s(ic,jc,kc)*2.+s(im,jc,kc))*udx1q
 
-         ddny=dens(ic,jp,kc)*apscj(jc) &
-              +dens(ic,jc,kc)*acscj(jc) &
-              +dens(ic,jm,kc)*amscj(jc)
+         ddny=s(ic,jp,kc)*apscj(jc) &
+              +s(ic,jc,kc)*acscj(jc) &
+              +s(ic,jm,kc)*amscj(jc)
 
-         ddnz=((qbdn(ic,jc)-dens(ic,jc,kc))*codea*2. - &
-               (dens(ic,jc,kc)-dens(ic,jc,km))*codeb ) 
+         ddnz=((qn(ic,jc)-s(ic,jc,kc))*codea*2. - &
+               (s(ic,jc,kc)-s(ic,jc,km))*codeb ) 
  
           dcdn=ddny+ddnz+ddnx
 
-         rhs(ic,jc,kc)=(ga*hro(ic,jc,kc)+ro*ruro(ic,jc,kc)+alre*dcdn)*dt
-         ruro(ic,jc,kc)=hro(ic,jc,kc)
+         rhs(ic,jc,kc)=(ga*hs(ic,jc,kc)+ro*rus(ic,jc,kc)+alre*dcdn)*dt
+         rus(ic,jc,kc)=hs(ic,jc,kc)
 
           end do
          end do 
@@ -164,12 +179,13 @@
            je=indgeoe(4,n,2)
            ke=indgeoe(4,n,3)
 !          target from the current value at the interpolation point
-           dne=dens(ie,je,ke)
+           dne=s(ie,je,ke)
 !
 !      External boundaries
 !
-           rhs(ic,jc,kc) = -dens(ic,jc,kc) + dne*distb(4,n) &
-             +(1.-distb(4,n))*temb
+           rhs(ic,jc,kc) = -s(ic,jc,kc) + dne*distb(4,n) &
+             +(1.-distb(4,n))*sbody
+           if(neumann) rhs(ic,jc,kc) = -s(ic,jc,kc) + dne
          end do
 
 !        inside points take the body value
@@ -177,13 +193,13 @@
            ic=indgeoee(4,n,1)
            jc=indgeoee(4,n,2)
            kc=indgeoee(4,n,3)
-           rhs(ic,jc,kc) = -dens(ic,jc,kc) + temb
+           rhs(ic,jc,kc) = -s(ic,jc,kc) + sbody
          end do
 
 
       call SolveImpX(4,betasc)
       call SolveImpVXZ_Y(4)
-      call SolveImpTemp_Z
+      call SolveImpScalar_Z(s,dqs,dqn)
 
       return
       end

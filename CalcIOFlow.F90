@@ -10,14 +10,14 @@
 
       subroutine CalcIOFlow
       use param
-      use local_arrays, only: vy,vz,vx,dens
+      use local_arrays, only: vy,vz,vx,dens,dage
       use mpi_param, only: kend
       use mpih
       use outflow_vars
       use ibm_param
       implicit none
       integer i,j
-      real dvxx2, dvyx2, dvzx2,ddnx2
+      real dvxx2, dvyx2, dvzx2,ddnx2,ddax2
       real area, darea,jwidt
       real qout2, qoutf, cor,areasub
       real velin(nx,ny),normf
@@ -28,6 +28,7 @@
       dqb1s(:,:)=0.0d0
       dqb2s(:,:)=0.0d0
       dqbds(:,:)=0.0d0
+      if(iage.eq.1) dqbas(:,:)=0.0d0
 
 !RO   Calculate a parabolic profile to come in
 
@@ -91,6 +92,13 @@
           dvzx2o(i,j)=dvzx2
           ddnx2o(i,j)=ddnx2
 
+!    radiative b.c. for the age of air at the outflow
+          if(iage.eq.1) then
+           ddax2=(qban(i,j)-dage(i,j,nzm))*2.*udx3c(nz)
+           dqban(i,j)=-dt*(ga*ddax2+ro*ddax2o(i,j))*cou
+           ddax2o(i,j)=ddax2
+          endif
+
 
 
         enddo   
@@ -101,6 +109,8 @@
       call MPI_BCAST(dqb2n,nx*ny,MDP,numtasks-1,MPI_COMM_WORLD,ierr)
       call MPI_BCAST(dqb3n,nx*ny,MDP,numtasks-1,MPI_COMM_WORLD,ierr)
       call MPI_BCAST(dqbdn,nx*ny,MDP,numtasks-1,MPI_COMM_WORLD,ierr)
+      if(iage.eq.1) call MPI_BCAST(dqban,nx*ny,MDP,numtasks-1, &
+                                   MPI_COMM_WORLD,ierr)
 
 
 !RO    Flow is adjusted so that it is globally divergence free

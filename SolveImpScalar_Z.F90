@@ -1,22 +1,24 @@
 !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
 !                                                         ! 
-!    FILE: SolveImpTemp_Z.F90                             !
-!    CONTAINS: subroutine SolveImpTemp_Z                  !
+!    FILE: SolveImpScalar_Z.F90                           !
+!    CONTAINS: subroutine SolveImpScalar_Z                !
 !                                                         ! 
 !    PURPOSE: Inverts the implicit equation for           !
-!     temperature in the z-direction and updates          !
+!     a scalar in the z-direction and updates             !
 !     the values to the next time-step                    !
 !                                                         !
 !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
 
-      subroutine SolveImpTemp_Z
+      subroutine SolveImpScalar_Z(s,dqs,dqn)
+!     z solve of a scalar substep; dqs/dqn: inflow/outflow increments
       use param
-      use local_arrays, only : rhs, dens
+      use local_arrays, only : rhs
       use mpi_param
       use mpih
       use ibm_mask
-      use outflow_vars, only: dqbdn, dqbds
       implicit none
+      real, intent(inout) :: s(1:nx,1:ny,kstart-1:kend+1)
+      real, intent(in) :: dqs(nx,ny), dqn(nx,ny)
       real, dimension(nz) :: amkl,apkl,ackl,fkl
       integer :: jc,kc,info,ipkv(nzm),ic
       real :: betadx
@@ -55,8 +57,8 @@
             fkl(kc)=rhst(kc,ic,jc)
           end do
 
-          if(.not.ibmkt(1,ic,jc,4)) fkl(1) = fkl(1) + dqbds(ic,jc)*ugkks
-          if(.not.ibmkt(nzm,ic,jc,4)) fkl(nzm) = fkl(nzm) + dqbdn(ic,jc)*ugkkn
+          if(.not.ibmkt(1,ic,jc,4)) fkl(1) = fkl(1) + dqs(ic,jc)*ugkks
+          if(.not.ibmkt(nzm,ic,jc,4)) fkl(nzm) = fkl(nzm) + dqn(ic,jc)*ugkkn
 
           if(lmz(ic,jc,4)) then
            call TriMaskSolve(nzm,amkl,ackl,apkl,ibmkt(1:nzm,ic,jc,4),fkl)
@@ -79,7 +81,7 @@
 !$OMP  PRIVATE(ic,jc)
       do jc=1,nym
        do ic=1,nxm
-        dens(ic,jc,kc) = dens(ic,jc,kc) + rhs(ic,jc,kc)
+        s(ic,jc,kc) = s(ic,jc,kc) + rhs(ic,jc,kc)
        enddo
       enddo
 !$OMP  END PARALLEL DO

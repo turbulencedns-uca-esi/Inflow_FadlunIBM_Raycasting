@@ -38,11 +38,27 @@
         read(15,*) infig, iray
         read(15,301) dummy
         read(15,*) stlfx
-!       optional last entry: scalar value in the IBM body (default 0)
+!       optional entries, each a header line and a value line:
+!         TEMB                scalar value in the IBM body (default 0)
+!         FCONV  IAGE  ISTAT  buoyancy factor (+fconv*dens in the vy
+!                             equation), age of air on/off, 3D
+!                             statistics on/off (defaults 0 0 0)
         temb = 0.0
+        fconv = 0.0
+        iage = 0
+        istat = 0
         read(15,301,iostat=ios) dummy
         if(ios.eq.0) read(15,*,iostat=ios) temb
         if(ios.ne.0) temb = 0.0
+        if(ios.eq.0) read(15,301,iostat=ios) dummy
+        if(ios.eq.0) then
+         read(15,*,iostat=ios) fconv, iage, istat
+         if(ios.ne.0) then
+          fconv = 0.0
+          iage = 0
+          istat = 0
+         endif
+        endif
 301     format(a4)                
       close(15)
 

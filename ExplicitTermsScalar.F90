@@ -1,19 +1,27 @@
 !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
 !                                                         ! 
-!    FILE: ExplicitTermsTemp.F90                          !
-!    CONTAINS: subroutine ExplicitTermsTemp               !
+!    FILE: ExplicitTermsScalar.F90                        !
+!    CONTAINS: subroutine ExplicitTermsScalar             !
 !                                                         ! 
 !    PURPOSE: Compute the non-linear terms associated to  !
-!     the temperature.                                    !
+!     a scalar (temperature or age of air).               !
 !                                                         !
 !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
 
-      subroutine ExplicitTermsTemp
+      subroutine ExplicitTermsScalar(s,hs,qs,qn,src)
+!
+!     Advection of a cell-centred scalar s (temperature or age of
+!     air) plus a uniform source src: hs = -div(u s) + src.
+!     qs, qn: the scalar at the inflow and outflow planes.
+!
       use param
-      use local_arrays, only: vy,vz,hro,vx,dens
+      use local_arrays, only: vy,vz,vx
       use mpi_param, only: kstart,kend
-      use outflow_vars, only: qbdn, qbds,qb3s,qb3n
+      use outflow_vars, only: qb3s,qb3n
       implicit none
+      real, intent(in) :: s(1:nx,1:ny,kstart-1:kend+1)
+      real, intent(out) :: hs(1:nx,1:ny,kstart:kend)
+      real, intent(in) :: qs(nx,ny), qn(nx,ny), src
       integer :: jc,kc
       integer :: kmm,kp,jp,jmm,jpp,ic,imm,ipp
       real    :: h32,h33,h31
@@ -51,20 +59,20 @@
          ipp=ipv(ic)
 
 
-      h31=(vx(ipp,jc,kc)*(dens(ipp,jc,kc)+dens(ic,jc,kc))- &
-           vx(ic,jc,kc)*(dens(ic,jc,kc)+dens(imm,jc,kc)) &
+      h31=(vx(ipp,jc,kc)*(s(ipp,jc,kc)+s(ic,jc,kc))- &
+           vx(ic,jc,kc)*(s(ic,jc,kc)+s(imm,jc,kc)) &
           )*udx1
 
-      h32=(vy(ic,jp,kc)*(dens(ic,jpp,kc)+dens(ic,jc,kc))- &
-           vy(ic,jc,kc)*(dens(ic,jc,kc)+dens(ic,jmm,kc)) &
+      h32=(vy(ic,jp,kc)*(s(ic,jpp,kc)+s(ic,jc,kc))- &
+           vy(ic,jc,kc)*(s(ic,jc,kc)+s(ic,jmm,kc)) &
           ) *udx2m(jc)*0.5
 
 
-      h33=(vz(ic,jc,kp)*(dens(ic,jc,kp)+dens(ic,jc,kc))- &
-           vz(ic,jc,kc)*(dens(ic,jc,kc)+dens(ic,jc,kmm)) &
+      h33=(vz(ic,jc,kp)*(s(ic,jc,kp)+s(ic,jc,kc))- &
+           vz(ic,jc,kc)*(s(ic,jc,kc)+s(ic,jc,kmm)) &
           )*udx3m(kc)*0.5
 
-      hro(ic,jc,kc)=-(h31+h32+h33)
+      hs(ic,jc,kc)=-(h31+h32+h33)+src
 
        enddo
       enddo
@@ -83,19 +91,19 @@
          ipp=ipv(ic)
          
 
-      h31=(vx(ipp,jc,kc)*(dens(ipp,jc,kc)+dens(ic,jc,kc))- &
-           vx(ic,jc,kc)*(dens(ic,jc,kc)+dens(imm,jc,kc)) &
+      h31=(vx(ipp,jc,kc)*(s(ipp,jc,kc)+s(ic,jc,kc))- &
+           vx(ic,jc,kc)*(s(ic,jc,kc)+s(imm,jc,kc)) &
           )*udx1
 
-      h32=(vy(ic,jp,kc)*(dens(ic,jpp,kc)+dens(ic,jc,kc))- &
-           vy(ic,jc,kc)*(dens(ic,jc,kc)+dens(ic,jmm,kc)) &
+      h32=(vy(ic,jp,kc)*(s(ic,jpp,kc)+s(ic,jc,kc))- &
+           vy(ic,jc,kc)*(s(ic,jc,kc)+s(ic,jmm,kc)) &
           ) *udx2m(jc)*0.5
 
-       h33=(qbdn(ic,jc)*qb3n(ic,jc) &
-          -(vz(ic,jc,kc))*(dens(ic,jc,kc)+dens(ic,jc,kmm)) &
+       h33=(qn(ic,jc)*qb3n(ic,jc) &
+          -(vz(ic,jc,kc))*(s(ic,jc,kc)+s(ic,jc,kmm)) &
           *0.5)*udx3m(kc)
 
-         hro(ic,jc,kc)=-(h31+h32+h33)
+         hs(ic,jc,kc)=-(h31+h32+h33)+src
         enddo
        enddo
       end if
@@ -112,19 +120,19 @@
         do ic=1,nxm
          imm=imv(ic)
          ipp=ipv(ic)
-      h31=(vx(ipp,jc,kc)*(dens(ipp,jc,kc)+dens(ic,jc,kc))- &
-           vx(ic,jc,kc)*(dens(ic,jc,kc)+dens(imm,jc,kc)) &
+      h31=(vx(ipp,jc,kc)*(s(ipp,jc,kc)+s(ic,jc,kc))- &
+           vx(ic,jc,kc)*(s(ic,jc,kc)+s(imm,jc,kc)) &
           )*udx1
 
-      h32=(vy(ic,jp,kc)*(dens(ic,jpp,kc)+dens(ic,jc,kc))- &
-           vy(ic,jc,kc)*(dens(ic,jc,kc)+dens(ic,jmm,kc)) &
+      h32=(vy(ic,jp,kc)*(s(ic,jpp,kc)+s(ic,jc,kc))- &
+           vy(ic,jc,kc)*(s(ic,jc,kc)+s(ic,jmm,kc)) &
           ) *udx2m(jc)*0.5
 
-         h33=-(qbds(ic,jc)*qb3s(ic,jc) &
-             -vz(ic,jc,kp)*(dens(ic,jc,kc)+dens(ic,jc,kp)) &
+         h33=-(qs(ic,jc)*qb3s(ic,jc) &
+             -vz(ic,jc,kp)*(s(ic,jc,kc)+s(ic,jc,kp)) &
              *0.5)*udx3m(kc)
 
-         hro(ic,jc,kc)=-(h31+h32+h33)
+         hs(ic,jc,kc)=-(h31+h32+h33)+src
         enddo
        enddo
       end if

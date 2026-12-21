@@ -37,8 +37,9 @@ subroutine read_inflow_vars
       subroutine read_outflow_vars
       use param
       use outflow_vars
-      use local_arrays, only: vz
+      use local_arrays, only: vz, dage
       IMPLICIT NONE
+      logical, external :: HdfDsetExists
       character*30 :: dsetname,filnam
 
       filnam = trim('continua_outflow.h5')
@@ -58,6 +59,18 @@ subroutine read_inflow_vars
       call HdfSerialReadReal2D(dsetname,filnam,dvzx2o,nx,ny)  
       dsetname = trim('ddnx3o')
       call HdfSerialReadReal2D(dsetname,filnam,ddnx2o,nx,ny)  
+!     age of air: optional (older files, or iage switched on now)
+      if(iage.eq.1) then
+       if(HdfDsetExists(filnam,'qban')) then
+        dsetname = trim('qban')
+        call HdfSerialReadReal2D(dsetname,filnam,qban,nx,ny)
+        dsetname = trim('ddax2o')
+        call HdfSerialReadReal2D(dsetname,filnam,ddax2o,nx,ny)
+       else
+        qban(1:nx,1:ny) = dage(1:nx,1:ny,nzm)
+        ddax2o = 0.0d0
+       endif
+      endif
 
 
       end subroutine read_outflow_vars
@@ -109,6 +122,12 @@ subroutine read_inflow_vars
       call HdfSerialWriteReal2D(dsetname,filnam,dvzx2o,nx,ny)  
       dsetname = trim('ddnx3o')
       call HdfSerialWriteReal2D(dsetname,filnam,ddnx2o,nx,ny)  
+      if(iage.eq.1) then
+       dsetname = trim('qban')
+       call HdfSerialWriteReal2D(dsetname,filnam,qban,nx,ny)
+       dsetname = trim('ddax2o')
+       call HdfSerialWriteReal2D(dsetname,filnam,ddax2o,nx,ny)
+      endif
 
       end subroutine write_outflow_vars
 

@@ -31,6 +31,7 @@
 
       if(normalexit) then
        call mpi_write_continua
+       call WriteStats
 !     the inflow plane lives on rank 0, the outflow plane and its
 !     radiative BC history on the last rank
       if(ismaster) call write_inflow_vars

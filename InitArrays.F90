@@ -108,6 +108,11 @@
       call AllocateReal2DArray(dvyx2o,1,nx,1,ny)
       call AllocateReal2DArray(dvzx2o,1,nx,1,ny)
       call AllocateReal2DArray(ddnx2o,1,nx,1,ny)
+      call AllocateReal2DArray(qbas,1,nx,1,ny)
+      call AllocateReal2DArray(qban,1,nx,1,ny)
+      call AllocateReal2DArray(dqbas,1,nx,1,ny)
+      call AllocateReal2DArray(dqban,1,nx,1,ny)
+      call AllocateReal2DArray(ddax2o,1,nx,1,ny)
 
       call AllocateReal1DArray(wr,1,nz)
       call AllocateReal2DArray(zmm,1,nz,1,nz)
@@ -117,14 +122,6 @@
       call AllocateReal2DArray(plth2,1,nx,1,ny)
       call AllocateReal2DArray(kpllo,1,nx,1,ny)
       call AllocateReal2DArray(kplup,1,nx,1,ny)
-
-      call AllocateReal2DArray(vx_me,1,nym,kstart,kend)
-      call AllocateReal2DArray(vy_me,1,nym,kstart,kend)
-      call AllocateReal2DArray(vz_me,1,nym,kstart,kend)
-
-      call AllocateReal2DArray(vx_rms,1,nym,kstart,kend)
-      call AllocateReal2DArray(vy_rms,1,nym,kstart,kend)
-      call AllocateReal2DArray(vz_rms,1,nym,kstart,kend)
 
       call AllocateReal3DArray(vx,1,nx,1,ny,kstart-1,kend+1)
       call AllocateReal3DArray(vy,1,nx,1,ny,kstart-1,kend+1)
@@ -141,6 +138,12 @@
       call AllocateReal3DArray(ruro,1,nx,1,ny,kstart,kend)
       call AllocateReal3DArray(hro,1,nx,1,ny,kstart,kend)
       call AllocateReal3DArray(qcap,1,nx,1,ny,kstart,kend)
+
+      if(iage.eq.1) then
+       call AllocateReal3DArray(dage,1,nx,1,ny,kstart-1,kend+1)
+       call AllocateReal3DArray(hag,1,nx,1,ny,kstart,kend)
+       call AllocateReal3DArray(ruag,1,nx,1,ny,kstart,kend)
+      endif
 
       return                                                            
       end                                                               

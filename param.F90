@@ -16,7 +16,8 @@
         real      :: vel3uw,vel3lw,vel1uw,vel1lw
         real      :: xlen,ylen
         real      :: dt,resid,cflmax
-        integer   :: starea,tsta
+        integer   :: starea
+        real      :: tsta
         real      :: dtmax,cfllim 
         integer   :: nson,idtv
         integer   :: imovie, iray, infig
@@ -78,6 +79,10 @@
         real :: al,ga,ro
         real :: beta, betasc
         real :: temb   ! scalar value imposed in the IBM body
+!       optional bou.in entries (see ReadInputFile):
+        real :: fconv     ! buoyancy: +fconv*dens in the vy equation
+        integer :: iage   ! 1: solve the age of air (dage)
+        integer :: istat  ! 1: accumulate 3D statistics after tsta
         real :: qqmax,qqtot
         real :: re
         real :: anusslow,anussupp
@@ -98,6 +103,8 @@
         real,allocatable,dimension(:,:,:) :: vx,vy,vz,dens
         real,allocatable,dimension(:,:,:) :: pr,rhs,hro
         real,allocatable,dimension(:,:,:) :: ru1,ru2,ru3,ruro
+!       age of air (allocated only when iage=1): field, RK terms
+        real,allocatable,dimension(:,:,:) :: dage,hag,ruag
         real,allocatable,dimension(:,:,:) :: qcap
         real,allocatable,dimension(:,:,:) :: dph,dq
       end module local_arrays
@@ -105,8 +112,11 @@
 !===============================================================
       module stat_arrays
        implicit none
-       real,allocatable, dimension(:,:) :: vx_me,vx_rms 
-       real,allocatable, dimension(:,:) :: vy_me,vz_me,vy_rms,vz_rms 
+!      3D statistics (StatRoutines.F90): sums over timeint_cdsp
+!      samples of the quantities named in statname, at cell centres
+       integer :: nstat = 0
+       real,allocatable, dimension(:,:,:,:) :: stat
+       character(len=8), allocatable, dimension(:) :: statname
        integer :: timeint_cdsp
       end module stat_arrays
 !=====================================================       
@@ -163,6 +173,10 @@
         real, allocatable, dimension(:,:) :: dqbds, dqbdn
         real, allocatable, dimension(:,:) :: dvxx2o, dvyx2o
         real, allocatable, dimension(:,:) :: dvzx2o,ddnx2o
+!       age of air at the inflow (always 0) and outflow, its
+!       increments and the outflow BC history
+        real, allocatable, dimension(:,:) :: qbas, qban, dqbas, dqban
+        real, allocatable, dimension(:,:) :: ddax2o
 
       end module outflow_vars
 

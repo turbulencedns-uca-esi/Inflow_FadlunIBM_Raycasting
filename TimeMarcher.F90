@@ -34,7 +34,8 @@
         call ExplicitTermsVX
         call ExplicitTermsVY
         call ExplicitTermsVZ
-        call ExplicitTermsTemp
+        call ExplicitTermsScalar(dens,hro,qbds,qbdn,0.0d0)
+        if(iage.eq.1) call ExplicitTermsScalar(dage,hag,qbas,qban,1.0d0)
 
         call ImplicitAndUpdateVX
         call update_lower_ghost(nx,ny,vx)
@@ -57,8 +58,16 @@
         call update_both_ghosts(nx,ny,vz,kstart,kend)
         call update_lower_ghost(nx,ny,pr)
  
-        call ImplicitAndUpdateTemp
+        call ImplicitAndUpdateScalar(dens,hro,ruro,qbds,qbdn,dqbds,dqbdn, &
+                                     .false.,temb)
         call update_both_ghosts(nx,ny,dens,kstart,kend)
+
+!       age of air: zero normal gradient on the IBM body
+        if(iage.eq.1) then
+         call ImplicitAndUpdateScalar(dage,hag,ruag,qbas,qban,dqbas, &
+                                      dqban,.true.,0.0d0)
+         call update_both_ghosts(nx,ny,dage,kstart,kend)
+        endif
 
         call UpdateIOBCs 
 
