@@ -38,10 +38,10 @@
       do kc=kstartp,kendp
        kmm=kc-1
        kp=kc+1
-!$OMP  PARALLEL DO
-!$OMP& DEFAULT(SHARED)
-!$OMP& PRIVATE(jc,jmm,jpp,jp,im,ip)
-!$OMP& PRIVATE(h31,h32,h33)
+!$OMP  PARALLEL DO &
+!$OMP  DEFAULT(SHARED) &
+!$OMP  PRIVATE(jc,jmm,jpp,jp,ic,imm,ipp) &
+!$OMP  PRIVATE(h31,h32,h33)
        do jc=1,nym
         jmm=jmv(jc)
         jpp=jpv(jc)

@@ -76,7 +76,8 @@
         real :: ren,pec,pra
         real :: pi
         real :: al,ga,ro
-        real :: beta
+        real :: beta, betasc
+        real :: temb   ! scalar value imposed in the IBM body
         real :: qqmax,qqtot
         real :: re
         real :: anusslow,anussupp
@@ -185,7 +186,6 @@
         integer,dimension(4) :: npunifx,npunfx
         real,dimension(4,mpun) :: distb
         integer, dimension(4,mpun):: ntribfx
-        real, dimension(mpun) :: temb
 
       end module ibm_param
 !====================================================

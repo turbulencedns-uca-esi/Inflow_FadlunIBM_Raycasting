@@ -25,9 +25,9 @@
 
       udx1 = al*dt*dx1
       do kc=kstart,kend
-!$OMP  PARALLEL DO
-!$OMP& DEFAULT(SHARED)
-!$OMP& PRIVATE(jc,jm,ic,im,locdph)
+!$OMP  PARALLEL DO &
+!$OMP  DEFAULT(SHARED) &
+!$OMP  PRIVATE(jc,jm,ic,im,locdph,usujm)
         do jc=1,nym
           jm=jmv(jc)
           usujm = al*dt*udx2c(jc)

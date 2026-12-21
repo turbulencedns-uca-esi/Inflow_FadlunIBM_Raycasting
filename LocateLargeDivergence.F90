@@ -20,9 +20,9 @@
       if(myid.eq.0) write(*,*) "I   J   K   MYID"
       do kc=kstart,kend
         kp=kc+1
-!$OMP  PARALLEL DO
-!$OMP& DEFAULT(SHARED)
-!$OMP& PRIVATE(jc,ic,jp,ip,dqcap)
+!$OMP  PARALLEL DO &
+!$OMP  DEFAULT(SHARED) &
+!$OMP  PRIVATE(jc,ic,jp,ip,dqcap)
         do jc=1,nym
           jp=jpv(jc)
             do ic=1,nxm

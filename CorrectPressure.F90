@@ -28,9 +28,9 @@
         amm=amphk(kc)
         acc=acphk(kc)
         app=apphk(kc)
-!$OMP  PARALLEL DO
-!$OMP& DEFAULT(NONE)
-!$OMP& PRIVATE(jc,jm,jp,ic,im,ip)
+!$OMP  PARALLEL DO &
+!$OMP  DEFAULT(SHARED) &
+!$OMP  PRIVATE(jc,jm,jp,ic,im,ip,ammj,accj,appj)
         do jc=1,nym
           jm=jmv(jc)
           jp=jpv(jc)

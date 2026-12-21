@@ -1,16 +1,21 @@
       subroutine interp(arrold,arrnew,nxo,nyo,nzo,
-     & istro3,stro3,intvar,kstarto,kendo)
+     & istro3,stro3,istroy,stroy,intvar,kstarto,kendo)
 ! Trilinear interpolation to new grid for MPI
 ! continua.dat files.
-! assumes alx3 = 1
+! Old and new grids are compared in coordinates normalised to [0,1]
+! in each direction: the old y and z grids are rebuilt from their
+! stretching parameters (as in CreateGrid), the new ones are taken from
+! the model's coordinate arrays. A change of xlen, ylen or zlen therefore
+! stretches the field. x is periodic; y is wall-bounded (no wrap, values
+! beyond the outermost data point are clamped).
 !
 ! E.P. van der Poel 2012
       use param
       use mpih
       use mpi_param, only: kstart,kend
       implicit none
-      integer :: istro3,reqi(16)
-      real :: stro3
+      integer :: istro3,istroy,reqi(16)
+      real :: stro3,stroy
       integer,intent(in) :: intvar,nyo,nzo,nxo
       integer,intent(in) :: kstarto,kendo
  
@@ -34,13 +39,13 @@
 
       real :: rloc,zloc,tloc
       real :: bix1,bix2,biy1,biy2,biz1,biz2,bix,biy,biz
-      integer :: j,k,i,l
+      integer :: j,k,i,l,jhi
       real :: sfcf,sfff,sccf,scff,sfcc,sffc,sccc,scfc
       integer :: bici,bifi,bicj,bifj,bick,bifk
 
-!EP   Create old grid
-      call gridnew(nxo,xlen,0,1.0,tcold(1:nxo),tmold(1:nxo))
-      call gridnew(nyo,ylen,0,1.0,rcold(1:nyo),rmold(1:nyo))
+!EP   Create old grid (normalised lengths)
+      call gridnew(nxo,1.0d0,0,1.0d0,tcold(1:nxo),tmold(1:nxo))
+      call gridnew(nyo,1.0d0,istroy,stroy,rcold(1:nyo),rmold(1:nyo))
       call gridnew(nzo,1.0d0,istro3,stro3,zzold(1:nzo),zmold(1:nzo))
 
 !EP   2nd order extrapolation of grid
@@ -59,13 +64,19 @@
       zmold(0) = 2*zmold(1)-zmold(2)
       zmold(nzo+1) = 2*zmold(nzo)-zmold(nzo-1)
 
-!EP   Create new grid
-      call gridnew(nx,xlen,0,1.0,tcnew,tmnew)
-      call gridnew(ny,ylen,0,1.0,rcnew,rmnew)
-      call gridnew(nz,1.0d0,istr3,str3,zznew,zmnew)
+!EP   New grid: the model's own coordinates, normalised
+      tcnew(1:nx)  = xc(1:nx)/xlen
+      tmnew(1:nxm) = xm(1:nxm)/xlen
+      tmnew(nx)    = 2*tcnew(nx)-tmnew(nxm)
+      rcnew(1:ny)  = yc(1:ny)/ylen
+      rmnew(1:nym) = ym(1:nym)/ylen
+      rmnew(ny)    = 2*rcnew(ny)-rmnew(nym)
+      zznew(1:nz)  = zz(1:nz)/zlen
+      zmnew(1:nzm) = zm(1:nzm)/zlen
+      zmnew(nz)    = 2*zznew(nz)-zmnew(nzm)
       
+!     x is periodic: plane nxo is the copy of plane 1
       arrold(nxo,:,:) = arrold(1,:,:)
-      arrold(:,nyo,:) = arrold(:,1,:)
       select case (intvar)
           case (1)
              xold=tcold
@@ -138,16 +149,20 @@ cc   Find nearest grid value
       enddo
 10    continue
 
-      bifj=nyo-1
-      bicj=nyo
-      do l=1,nyo
-      if(yold(l).ge.biy) then
-      bifj=l-1
-      bicj=l
+!     y is wall-bounded: data exist at j=1..nyo-1 for cell-centred
+!     variables and j=1..nyo for vy; clamp to that range (no wrap)
+      jhi = nyo-1
+      if(intvar.eq.2) jhi = nyo
+      biy = min(max(biy,yold(1)),yold(jhi))
+      bifj=jhi-1
+      do l=1,jhi-1
+      if(yold(l+1).ge.biy) then
+      bifj=l
       goto 20
       endif
       enddo
 20    continue
+      bicj=bifj+1
 
       bifk=nzo-1
       bick=nzo
@@ -192,7 +207,6 @@ ccc   Define
       biz2 = zold(bick)
 
       if(bifi.eq.0) bifi = nxo-1
-      if(bifj.eq.0) bifj = nyo-1
 
 !EP   Send data
        sfcf = arrold(bifi,bicj,bifk)
@@ -279,12 +293,27 @@ ccc   Define
       integer,intent(in) :: n,istr
       integer :: i,nzmo,nclip
 
+      if (istr.ne.0.and.istr.ne.4.and.istr.ne.6) then
+        write(*,*) 'gridnew: unsupported stretching istr = ',istr
+        call MpiAbort
+      endif
+
       if (istr.eq.0) then
         do i=1,n
           x3=real(i-1)/real(n-1)
           rc(i)=xlen*x3
         enddo
        endif
+
+!     tanh clustering, as in CreateGrid
+      if (istr.eq.4) then
+        tstr=tanh(str)
+        rc(1)=0.0d0
+        do i=2,n
+          z2dp=real(2*i-n-1)/real(n-1)
+          rc(i)=(1.0d0+tanh(str*z2dp)/tstr)*0.5d0*xlen
+        enddo
+      endif
 
       if(istr.eq.6) then
       pi=2.0d0*asin(1.0d0)

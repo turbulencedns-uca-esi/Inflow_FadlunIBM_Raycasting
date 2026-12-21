@@ -42,7 +42,7 @@
 
       sqhw = 0.05
 
-      do l = 1,3 !{ start do over the 3 velocity components
+      do l = 1,4 !{ velocity components and scalar (l=4, cell centres)
       n=0
       forclo = 0.0d0
 
@@ -75,6 +75,11 @@
 !          if((ye.lt.sqhw).and.(ye.gt.-sqhw).and.(ze.lt.sqhw) &
 !            .and.(ze.gt.-sqhw)) then
            n=n+1
+           if(n.gt.mpun) then
+            write(*,*) "DefineIBMObject: too many points for", &
+                       " component ",l,"; increase mpun"
+            call MpiAbort
+           end if
            indgeo(l,n,1)=i
            indgeo(l,n,2)=j
            indgeo(l,n,3)=k

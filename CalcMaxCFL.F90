@@ -23,10 +23,10 @@
       do k=kstart,kend
         udx3=udx3m(k)
         kp=k+1
-!$OMP  PARALLEL DO
-!$OMP& DEFAULT(SHARED)
-!$OMP& PRIVATE(j,i,jp,ip,qcf)
-!$OMP& REDUCTION(max: cflm)
+!$OMP  PARALLEL DO &
+!$OMP  DEFAULT(SHARED) &
+!$OMP  PRIVATE(j,i,jp,ip,qcf,udx2) &
+!$OMP  REDUCTION(max: cflm)
         do j=1,nym
           jp=j+1
           udx2=udx2m(j)

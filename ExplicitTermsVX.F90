@@ -38,10 +38,10 @@
        kmm=kmv(kc)
        kpp=kpv(kc)
        kp=kc+1
-!$OMP  PARALLEL DO
-!$OMP& DEFAULT(SHARED)
-!$OMP& PRIVATE(jc,jm,jp,ic,im,ip)
-!$OMP& PRIVATE(h11,h12,h13)
+!$OMP  PARALLEL DO &
+!$OMP  DEFAULT(SHARED) &
+!$OMP  PRIVATE(jc,jm,jp,ic,im,ip) &
+!$OMP  PRIVATE(h11,h12,h13)
        do jc=1,nym
         jm=jmv(jc)
         jp=jpv(jc)
@@ -87,10 +87,10 @@
        kmm=kmv(kc)
        kpp=kpv(kc)
        kp=kc+1
-!$OMP  PARALLEL DO
-!$OMP& DEFAULT(SHARED)
-!$OMP& PRIVATE(jc,jm,jp,ic,im,ip)
-!$OMP& PRIVATE(h11,h12,h13)
+!$OMP  PARALLEL DO &
+!$OMP  DEFAULT(SHARED) &
+!$OMP  PRIVATE(jc,jm,jp,ic,im,ip) &
+!$OMP  PRIVATE(h11,h12,h13)
        do jc=1,nym
         jm=jmv(jc)
         jp=jpv(jc)

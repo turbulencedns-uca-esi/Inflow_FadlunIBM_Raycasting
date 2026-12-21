@@ -40,9 +40,6 @@
         k=indgeo(l,n,3)
         ibmk(i,j,k,l) = .true.
        end do
-!      the scalar has no forcing at its inside points (see
-!      ImplicitAndUpdateTemp), so they are not masked
-       if(l.eq.4) cycle
        do n=1,npunifx(l)
         i=indgeoee(l,n,1)
         j=indgeoee(l,n,2)

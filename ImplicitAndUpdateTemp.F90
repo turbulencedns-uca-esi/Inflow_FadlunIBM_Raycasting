@@ -49,10 +49,10 @@
        amm=am3ssk(kc)
        acc=ac3ssk(kc)
        app=ap3ssk(kc)
-!$OMP  PARALLEL DO
-!$OMP& DEFAULT(SHARED)
-!$OMP& PRIVATE(jc,jm,jp,ic,ip,im)
-!$OMP& PRIVATE(dq31,dq32,dq33,dcq3,dpx33)
+!$OMP  PARALLEL DO &
+!$OMP  DEFAULT(SHARED) &
+!$OMP  PRIVATE(jc,jm,jp,ic,ip,im,ammj,accj,appj) &
+!$OMP  PRIVATE(ddnx,ddny,ddnz,dcdn)
        do jc=1,nym
         jm=jmv(jc)
         jp=jpv(jc)
@@ -78,6 +78,7 @@
 
          enddo
         enddo
+!$OMP  END PARALLEL DO
        enddo
 
 !RO    Outflow special conditions
@@ -168,11 +169,19 @@
 !      External boundaries
 !
            rhs(ic,jc,kc) = -dens(ic,jc,kc) + dne*distb(4,n) &
-             +(1.-distb(4,n))*temb(n)
+             +(1.-distb(4,n))*temb
+         end do
+
+!        inside points take the body value
+         do n=1,npunifx(4)
+           ic=indgeoee(4,n,1)
+           jc=indgeoee(4,n,2)
+           kc=indgeoee(4,n,3)
+           rhs(ic,jc,kc) = -dens(ic,jc,kc) + temb
          end do
 
 
-      call SolveImpX(4,beta)
+      call SolveImpX(4,betasc)
       call SolveImpVXZ_Y(4)
       call SolveImpTemp_Z
 

@@ -21,6 +21,7 @@
       real :: cksum, cksum2, cksum3
 
       beta=dt/ren*0.5d0
+      betasc=dt/pec*0.5d0
       
       do ns=1,nsst                                                 
         al=alm(ns)

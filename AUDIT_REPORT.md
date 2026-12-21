@@ -1,6 +1,6 @@
 # Audit: Inflow_FadlunIBM_Raycasting
 
-Audited commit `50ae0c0`. The high-severity bugs are now fixed, a DCT pressure solve is added for uniform y, and a few medium items are fixed along the way. See [Fixes applied](#fixes-applied) at the end.
+Audited commit `50ae0c0`. The high- and medium-severity bugs are now fixed, and a DCT pressure solve is added for uniform y. See [Fixes applied](#fixes-applied) and [Medium fixes](#medium-fixes-second-pass) at the end.
 
 **Code layout.** x is periodic. y is wall-bounded (stretchable). z is the streamwise inflow/outflow direction, decomposed into MPI slabs. The pressure solve uses:
 - FFT in x,
@@ -97,7 +97,7 @@ All the high-severity items (A1–A5, B1–B6, C1–C3) are fixed. B8, B9, C5, t
 | A1 | The IBM target is now the current value at the interpolation point (`vxe=vx(ie,je,ke)`). Correcting the substep ratio of the time extrapolation (previous `al*dt`, history started from the field) was tried first: the STL case still blew up within the first steps, so the extrapolation was removed. `aldto` and the `*bo` arrays are gone (that also saves 4×`mpun` reals). |
 | A2 | `isclive3d`/`int3d`: no periodic wrap in y. |
 | A3 | A point with no valid wall crossing is forced to the body value (`distb=0`). |
-| A4 | New module `ibm_mask` and `IBMMask.F90`. `SetupIBMMask` (called in main after the initial field) marks the forcing and inside points of each component, in the slab and in the transposed z layout, and flags the lines that contain them. The x, y and z implicit solves replace these rows by the identity (`TriMaskSolve`; the periodic x lines use `PerTridiagSolve` with per-line coefficients). Checked: after the implicit step, vx at the forcing points equals the target to 1e-16. The scalar's inside points are not masked, since nothing is imposed there (A7). |
+| A4 | New module `ibm_mask` and `IBMMask.F90`. `SetupIBMMask` (called in main after the initial field) marks the forcing and inside points of each component, in the slab and in the transposed z layout, and flags the lines that contain them. The x, y and z implicit solves replace these rows by the identity (`TriMaskSolve`; the periodic x lines use `PerTridiagSolve` with per-line coefficients). Checked: after the implicit step, vx at the forcing points equals the target to 1e-16. (The scalar's inside points were left unmasked here; they are masked since the second pass, see A7.) |
 | A5 | `ibgrid3d`, `tag3d` and `readgeo3d` stop with a message instead of overflowing `mpun`, `zcross` (now 1000) or `mpugeo`. The static arrays themselves are unchanged. |
 | B1, B2 | ExplicitTermsTemp: factor 0.5 in x, y and z, `udx3m` in the interior z term, the boundary cells' extra `*0.5` removed, and the inflow cell uses `vz(kp)`. |
 | B3 | `pec = ren*pra`. |
@@ -139,10 +139,45 @@ Timings at `-O2` on 1 rank with reference BLAS, analytic bar, "Total Iteration T
 
 The DCT path scales as N log N, so the gap keeps growing with nz.
 
+
+## Medium fixes (second pass)
+
+All the remaining medium items are fixed: A6–A8, B7, C4 and C6–C10.
+
+| id | fix |
+|---|---|
+| B7 | The scalar's implicit solves use `betasc = dt/(2·pec)` (new, set in TimeMarcher) instead of `beta`. `SolveImpVXZ_Y(4)` also uses the adiabatic-wall coefficients `apscj/acscj/amscj`, so the implicit step matches the explicit term in ImplicitAndUpdateTemp for any Pr and wall type. |
+| A7 | The scalar's inside points are forced to the body value, and they are now masked in the implicit solves like the velocity's. `temb` is a scalar read as an **optional last entry of `bou.in`** (a label line, then the value). Without that entry it is 0, so existing input files still work. DefineIBMObject now also builds the scalar's points (l=4, cell centres), and it aborts instead of overflowing `mpun`. |
+| A6 | `int3d`: at i=1 and i=nx the x neighbour across the boundary is shifted by one period, so the segment spans two cells instead of the whole domain. The copy shifted the other way is also tested, so a body crossing x=0 is found from both sides. |
+| A8 | `tag3d` casts each ray through a point offset from the grid line by about 1e-6 of the grid spacing, with an irrational x:y ratio, so a ray cannot pass exactly through a mesh edge or vertex. Each hit is then a real crossing, and the tolerance-based deduplication is removed. If the count is still odd, it retries with another offset (up to 4 times) and then warns that the STL may not be watertight. The ray's z extent covers the whole domain even when zlen>100. |
+| C4 | interp.F compares the old and new grids in coordinates normalised to [0,1]. The old y and z grids are rebuilt with `gridnew`, which now also supports `istr=4`, and the new grid is taken from the model's own `xc/xm/yc/ym/zz/zm`. y no longer wraps: values beyond the outermost data point are clamped. `continua_grid.dat` gets a **fourth line `istr, strr`**. Older files without it are read as before (the current y grid is assumed, with a message). A change of the y stretching now triggers interpolation and restarts the inflow/outflow planes. A change of xlen, ylen or zlen stretches the field. |
+| C6 | Every `h5dget_space_f` dataspace is closed, and so are the file dataspace and the file-access property list in `mpi_write_continua`/`mpi_read_continua` and Dump3DFiles. |
+| C7 | Movie frames are named by frame number, `nint(time/tframe)`, with 8 digits. Names are unique for any tframe>0 and stay consistent across restarts. |
+| C8 | The blowup check is `maxval(vmax)>1000`. CheckMaxVel also detects NaN (`ieee_is_nan`) and then sets `vmax` to `huge`, so the run stops. |
+| C9 | **The OpenMP build compiles and gives the same results.** The `!$OMP&` continuations are rewritten in free-form syntax (`!$OMP ... &`), which makes the compiler apply the clauses that were silently dropped before. The PRIVATE lists are corrected, covering shared temporaries (`ammj/accj/appj`, `udx2`, `usujm`, `info`, the scalar's `ddn*`) and names that do not exist. The misplaced `END PARALLEL DO` (ImplicitAndUpdateVZ) and the missing one (ImplicitAndUpdateTemp) are fixed, and the two `DEFAULT(NONE)` regions are now `DEFAULT(SHARED)` with private lists. The `PARALLEL/SINGLE` wrappers around the MPI transposes in the z solves are removed, so only the master thread calls MPI. MPI is initialised with `MPI_THREAD_FUNNELED` when built with OpenMP. `nt` is initialised before the FFTW thread count. With `-fopenmp` you need `-lfftw3_omp` (noted in the Makefile). |
+| C10 | `alloc_stat = 0` in every allocation helper. |
+
+### Verification of the second pass
+
+All builds use `-O0` with gfortran/OpenMPI/HDF5. The MPI-only build adds `-fcheck=all` and is bounds-clean.
+
+- **Ranks:** the STL case (100 steps) gives bit-identical fields on 1 and 3 ranks.
+- **OpenMP:** the same case on 2 ranks with 1 and with 4 threads per rank is bit-identical to the MPI-only build.
+- **Scalar IBM (A7):** an analytic bar on a 2×1×2 domain has 64 scalar forcing points, and the scalar is exactly 0 at all 128 body cells after 50 steps.
+- **Scalar with stretched y, no-slip walls and Pr=0.7 (B7):** runs.
+  - The scalar undershoots to -0.41 against a maximum of 1.3. The code before this pass gives the same undershoot (-0.41), so it comes from the central advection of a sharp initial blob, not from these fixes.
+  - The total scalar is about 4% lower than before, because the points inside the body are now held at `temb=0`.
+- **Restart on the same grid:** bit-identical to a continuous run.
+- **Restart onto a new grid with stretched y (C4):**
+  - Nudging the stretching from 1.5 to 1.5000001 forces the interpolation path. The result matches a plain restart to 1.4e-6 in the scalar and 7e-4 in vx, everywhere except the last six z planes, where the outflow BC history restarts.
+  - Changing ny (32→48), the stretching (1.5→2.5), and all of nx/ny/nz together with the stretching turned off all run.
+  - A grid file without the new line restarts bit-identically to one with it.
+- **Not tested:**
+  - A6 and A8 have no direct test beyond the STL case running and staying rank-independent. No STL here touches x=0 or has grid-aligned edges.
+  - C6 and C7 were not exercised (no movie output in these runs).
+
 ### Still open
 
-- A6, A7 and A8 (IBM: x-periodic segments, incomplete scalar IBM, ray parity).
-- B7 (the scalar's implicit solve uses the viscosity and the velocity wall coefficients).
-- C4 (interp.F assumes uniform, periodic y), C6–C10, and the remaining low items. The OpenMP build is still broken (C9).
+- The low items, except the `PerTridiagSolve` index (fixed).
 - The static IBM arrays (about 600 MB per rank) and the full-domain ray casting on every rank.
 - Speed items 3–5 (buffers reused across transposes, IBM setup, `dgttrf` in every z solve).

@@ -21,10 +21,10 @@
       qmax=0.d0                                                     
       do kc=kstart,kend
         kp=kc+1
-!$OMP  PARALLEL DO
-!$OMP& DEFAULT(SHARED)
-!$OMP& PRIVATE(jc,ic,jp,ip,dqcap)
-!$OMP& REDUCTION(max:qmax)
+!$OMP  PARALLEL DO &
+!$OMP  DEFAULT(SHARED) &
+!$OMP  PRIVATE(jc,ic,jp,ip,dqcap) &
+!$OMP  REDUCTION(max:qmax)
         do jc=1,nym
           jp=jc+1
             do ic=1,nxm

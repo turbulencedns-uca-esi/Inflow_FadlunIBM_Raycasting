@@ -34,11 +34,7 @@
       end if
 
 
-!$OMP  PARALLEL
-!$OMP  SINGLE
       call PackZ_UnpackR(rhs(:,:,kstart:kend),rhst(:,:,jstart:jend))
-!$OMP  END SINGLE NOWAIT
-!$OMP  SINGLE 
 
 
       betadx=beta*al
@@ -61,13 +57,11 @@
 
       call dgttrf(nz,amkT,ackT,apkT,appk,ipkv,info)
 
-!$OMP  END SINGLE
-!$OMP  END PARALLEL
 
       do jc=jstart,jend
-!$OMP  PARALLEL DO
-!$OMP& DEFAULT(SHARED)
-!$OMP& PRIVATE(ic,kc,fkl,ackl_b,info)
+!$OMP  PARALLEL DO &
+!$OMP  DEFAULT(SHARED) &
+!$OMP  PRIVATE(ic,kc,fkl,info)
          do ic=1,nxm
           fkl(1)=dqb3s(ic,jc)
           do kc=2,nzm
@@ -92,9 +86,9 @@
       call PackR_UnpackZ(rhst(:,:,jstart:jend),rhs(:,:,kstart:kend)) 
 
       do kc=kstart,kend
-!$OMP  PARALLEL DO
-!$OMP& DEFAULT(SHARED)
-!$OMP& PRIVATE(jc,ic)
+!$OMP  PARALLEL DO &
+!$OMP  DEFAULT(SHARED) &
+!$OMP  PRIVATE(jc,ic)
       do jc=1,nym
        do ic=1,nxm
         vz(ic,jc,kc) = vz(ic,jc,kc) + rhs(ic,jc,kc)
@@ -104,9 +98,9 @@
       enddo
 
       if(kend.eq.nzm) then
-!$OMP  PARALLEL DO
-!$OMP& DEFAULT(SHARED)
-!$OMP& PRIVATE(jc,ic)
+!$OMP  PARALLEL DO &
+!$OMP  DEFAULT(SHARED) &
+!$OMP  PRIVATE(jc,ic)
       do jc=1,nym
        do ic=1,nxm
         vz(ic,jc,kc) = vz(ic,jc,kc) + dqb3n(ic,jc)

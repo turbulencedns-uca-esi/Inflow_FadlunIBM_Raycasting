@@ -11,6 +11,7 @@
       use param
       implicit none
       character(len=4) :: dummy
+      integer :: ios
  
       open(unit=15,file='bou.in',status='old')
         read(15,301) dummy
@@ -37,6 +38,11 @@
         read(15,*) infig, iray
         read(15,301) dummy
         read(15,*) stlfx
+!       optional last entry: scalar value in the IBM body (default 0)
+        temb = 0.0
+        read(15,301,iostat=ios) dummy
+        if(ios.eq.0) read(15,*,iostat=ios) temb
+        if(ios.ne.0) temb = 0.0
 301     format(a4)                
       close(15)
 

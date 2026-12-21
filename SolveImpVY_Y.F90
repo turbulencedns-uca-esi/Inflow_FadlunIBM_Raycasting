@@ -43,11 +43,9 @@
       call dgttrf(ny,amjT,acjT,apjT,appj,jpiv,info)
 
       do kc=kstart,kend
-!$OMP  PARALLEL DO
-!$OMP& DEFAULT(NONE)
-!$OMP& PRIVATE(jc,ic,fjl,info)
-!$OMP& SHARED(rhs,q2,amjT,acjT,apjT,appj)
-!$OMP& SHARED(jpiv,ny)
+!$OMP  PARALLEL DO &
+!$OMP  DEFAULT(SHARED) &
+!$OMP  PRIVATE(jc,ic,fjl,info)
           do ic=1,nxm
 
            fjl(1) = 0.0d0

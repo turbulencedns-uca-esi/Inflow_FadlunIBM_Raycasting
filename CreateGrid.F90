@@ -55,9 +55,9 @@
 
 !EP   Threaded for CPU affinity
 
-!$OMP  PARALLEL DO
-!$OMP& DEFAULT(SHARED)
-!$OMP& PRIVATE(jc)
+!$OMP  PARALLEL DO &
+!$OMP  DEFAULT(SHARED) &
+!$OMP  PRIVATE(jc)
       do jc=1,ny
         jmv(jc)=jc-1
         jpv(jc)=jc+1

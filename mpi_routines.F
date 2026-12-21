@@ -341,6 +341,7 @@ c================================================
       call h5dclose_f(dset_dn, hdf_error)
 
       call h5sclose_f(memspace, hdf_error)
+      call h5sclose_f(slabspace, hdf_error)
       call h5fclose_f(file_id, hdf_error)
 
 !EP   pr
@@ -377,6 +378,7 @@ c================================================
       call h5dclose_f(dset_pr, hdf_error)
 
       call h5sclose_f(memspace, hdf_error)
+      call h5sclose_f(slabspace, hdf_error)
       call h5fclose_f(file_id, hdf_error)
 
 !EP   vx
@@ -413,6 +415,7 @@ c================================================
       call h5dclose_f(dset_vx, hdf_error)
 
       call h5sclose_f(memspace, hdf_error)
+      call h5sclose_f(slabspace, hdf_error)
       call h5fclose_f(file_id, hdf_error)
 
 !EP   vy
@@ -449,6 +452,7 @@ c================================================
       call h5dclose_f(dset_vy, hdf_error)
 
       call h5sclose_f(memspace, hdf_error)
+      call h5sclose_f(slabspace, hdf_error)
       call h5fclose_f(file_id, hdf_error)
 
 !EP   vz
@@ -485,7 +489,9 @@ c================================================
       call h5dclose_f(dset_vz, hdf_error)
 
       call h5sclose_f(memspace, hdf_error)
+      call h5sclose_f(slabspace, hdf_error)
       call h5fclose_f(file_id, hdf_error)
+      call h5sclose_f(filespace, hdf_error)
       
       if (myid .eq. 0) then
        open(13,file='continua_grid.dat',status='unknown')
@@ -493,6 +499,7 @@ c================================================
        write(13,*) nx,ny,nz
        write(13,*) xlen,time
        write(13,*) istr3,str3
+       write(13,*) istr,strr
        close(13)
       endif
 
@@ -580,6 +587,7 @@ c================================================
 
       call h5fopen_f(filnam1, H5F_ACC_RDONLY_F, file_id,
      & hdf_error, access_prp=plist_id)
+      call h5pclose_f(plist_id, hdf_error)
 
       call h5dopen_f(file_id, dsetname,
      &                dset_qua, hdf_error)
@@ -601,6 +609,7 @@ c================================================
       call h5dclose_f(dset_qua, hdf_error)
 
       call h5sclose_f(memspace, hdf_error)
+      call h5sclose_f(slabspace, hdf_error)
       call h5fclose_f(file_id, hdf_error)
 
       end subroutine mpi_read_continua

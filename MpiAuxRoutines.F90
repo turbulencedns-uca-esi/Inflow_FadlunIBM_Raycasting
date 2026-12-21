@@ -199,8 +199,18 @@
       use mpih
       use param, only: ismaster
       implicit none
+#ifdef _OPENMP
+      integer :: provided
 
+!     with OpenMP only the master thread calls MPI (FUNNELED)
+      call MPI_INIT_THREAD(MPI_THREAD_FUNNELED,provided,ierr)
+      if(provided.lt.MPI_THREAD_FUNNELED) then
+       write(*,*) 'MPI does not provide MPI_THREAD_FUNNELED'
+       call MPI_ABORT(MPI_COMM_WORLD,1,ierr)
+      endif
+#else
       call MPI_INIT(ierr)
+#endif
       call MPI_COMM_RANK(MPI_COMM_WORLD,myid,ierr)
       call MPI_COMM_SIZE(MPI_COMM_WORLD,numtasks,ierr)
 

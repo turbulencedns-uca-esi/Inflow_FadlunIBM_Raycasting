@@ -25,16 +25,12 @@
       real,allocatable :: rhst(:,:,:)
 
       allocate(rhst(1:nz,1:nx,jstart:jend))
-      betadx=beta*al
+      betadx=betasc*al
 
       ugkks = 1./(g3zm(1)*g3zc(1))*dx3q*2.*betadx
       ugkkn = 1./(g3zm(nzm)*g3zc(nz))*dx3q*2.*betadx
 
-!$OMP  PARALLEL
-!$OMP  SINGLE
       call PackZ_UnpackR(rhs(:,:,kstart:kend),rhst(:,:,jstart:jend))
-!$OMP  END SINGLE NOWAIT
-!$OMP  SINGLE
 
 
       do kc=1,nzm
@@ -49,13 +45,11 @@
 
       call dgttrf(nzm,amkT,ackT,apkT,appk,ipkv,info)
 
-!$OMP  END SINGLE
-!$OMP  END PARALLEL
 
       do jc=jstart,jend
-!$OMP  PARALLEL DO
-!$OMP& DEFAULT(SHARED)
-!$OMP& PRIVATE(ic,kc,ackl_b,fkl,info)
+!$OMP  PARALLEL DO &
+!$OMP  DEFAULT(SHARED) &
+!$OMP  PRIVATE(ic,kc,fkl,info)
          do ic=1,nxm
           do kc=1,nzm
             fkl(kc)=rhst(kc,ic,jc)
@@ -80,9 +74,9 @@
       call PackR_UnpackZ(rhst(:,:,jstart:jend),rhs(:,:,kstart:kend))
 
       do kc=kstart,kend
-!$OMP  PARALLEL DO
-!$OMP& DEFAULT(SHARED)
-!$OMP& PRIVATE(ic,jc)
+!$OMP  PARALLEL DO &
+!$OMP  DEFAULT(SHARED) &
+!$OMP  PRIVATE(ic,jc)
       do jc=1,nym
        do ic=1,nxm
         dens(ic,jc,kc) = dens(ic,jc,kc) + rhs(ic,jc,kc)

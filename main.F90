@@ -15,8 +15,8 @@
       call InitializeMPI
 
       nt = 0
-!$OMP  PARALLEL
-!$OMP& REDUCTION(+:nt)
+!$OMP  PARALLEL &
+!$OMP  REDUCTION(+:nt)
       nt = nt + 1
 !$OMP  END PARALLEL
 
@@ -270,7 +270,7 @@
        if((ntime.eq.1).or.(mod(time,tout).lt.dt)) then 
 
          call CheckMaxVel
-         if(vmax(1).gt.1000.d0.and.vmax(2).gt.1000.d0) errorcode=266 
+         if(maxval(vmax).gt.1000.d0) errorcode=266 !blowup (or NaN, see CheckMaxVel)
 
          call CalcMaxCFL(cflm) !Recalculate CFL 
          if(idtv.ne.1) cflm=cflm*dt 

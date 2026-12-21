@@ -40,15 +40,16 @@
       real :: tprfi
       character*30 filnam1,filnam2,filnam3,filnam4
       character*30 filnam5,filnam6,filnam7
-      character*5 ipfi
+      character*8 ipfi
  
 
 !RO   Form name
 
-      tprfi = 1000.
+!     frame number (restart-safe, unique for any tframe>0)
+      tprfi = 1.0/tframe
       itime=nint(time*tprfi)
       write(ipfi,82)itime
-   82 format(i5.5)
+   82 format(i8.8)
 
 !RO   Update vorticity, Q, KE
 
@@ -119,6 +120,7 @@
       call h5dclose_f(dset_id, hdf_error)
 
       call h5sclose_f(memspace, hdf_error)
+      call h5sclose_f(slabspace, hdf_error)
       call h5fclose_f(file_id, hdf_error)
 
 !RO   Write out vy
@@ -152,6 +154,7 @@
       call h5dclose_f(dset_id, hdf_error)
 
       call h5sclose_f(memspace, hdf_error)
+      call h5sclose_f(slabspace, hdf_error)
       call h5fclose_f(file_id, hdf_error)
 
 !RO   Write out vz
@@ -185,6 +188,7 @@
       call h5dclose_f(dset_id, hdf_error)
 
       call h5sclose_f(memspace, hdf_error)
+      call h5sclose_f(slabspace, hdf_error)
       call h5fclose_f(file_id, hdf_error)
 
 !RO   Write out scalar
@@ -218,6 +222,7 @@
       call h5dclose_f(dset_id, hdf_error)
 
       call h5sclose_f(memspace, hdf_error)
+      call h5sclose_f(slabspace, hdf_error)
       call h5fclose_f(file_id, hdf_error)
 
 !Final close

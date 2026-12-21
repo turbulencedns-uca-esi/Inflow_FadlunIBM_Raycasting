@@ -75,10 +75,10 @@
 
 !RO    Inner points
         
-!$OMP  PARALLEL DO
-!$OMP& DEFAULT(SHARED)
-!$OMP& PRIVATE(jc,jm,jp,ic,ip,im)
-!$OMP& PRIVATE(dvz1,dvz2,dvz3,dcvz,dpx33)
+!$OMP  PARALLEL DO &
+!$OMP  DEFAULT(SHARED) &
+!$OMP  PRIVATE(jc,jm,jp,ic,ip,im,ammj,accj,appj) &
+!$OMP  PRIVATE(dvz1,dvz2,dvz3,dcvz,dpx33)
         do jc=2,nym-1
           jm=jmv(jc)
           jp=jpv(jc)
@@ -101,6 +101,7 @@
 
          enddo
        enddo
+!$OMP  END PARALLEL DO
        
 !RO   Upper wall
 
@@ -124,7 +125,6 @@
 
        end do !ic loop
 
-!$OMP  END PARALLEL DO
       enddo
 
 

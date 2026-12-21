@@ -28,6 +28,7 @@ FC += -O3
 
 #FC=h5pfc -real-size 64 -mcmodel=medium -O3 -fpp -check bounds
 #FC += -fopenmp
+# (with -fopenmp also add -lfftw3_omp to LINKS, before -lfftw3)
 
 # IBM
 #FC = mpixlf77_r -O3 -qautodbl=dbl4 -WF,-qfpp

@@ -52,10 +52,10 @@
           amm=am3sk(kc)
           acc=ac3sk(kc)
           app=ap3sk(kc)
-!$OMP  PARALLEL DO
-!$OMP& DEFAULT(SHARED)
-!$OMP& PRIVATE(jc,jm,jp,ic,ip,im)
-!$OMP& PRIVATE(d11vy,d22vy,d33vy,dcvy,dpx22)
+!$OMP  PARALLEL DO &
+!$OMP  DEFAULT(SHARED) &
+!$OMP  PRIVATE(jc,jm,jp,ic,ip,im,ammj,accj,appj,udx2) &
+!$OMP  PRIVATE(d11vy,d22vy,d33vy,dcvy,dpx22)
           do jc=2,nym
            jm=jc-1
            jp=jc+1

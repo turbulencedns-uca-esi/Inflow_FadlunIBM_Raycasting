@@ -20,9 +20,9 @@
       character*70 :: filcnw2
       integer :: ihist,is,ie
       integer :: nxo,nyo,nzo,nzom
-      integer :: istro3,j,i,k,kstarto,kendo
+      integer :: istro3,istroy,ios,j,i,k,kstarto,kendo
       integer (kind=MPI_ADDRESS_KIND) :: extent,lb
-      real :: stro3
+      real :: stro3,stroy
       real :: intinfo(1:4)
       real, allocatable, dimension(:,:,:) :: vyold,vzold,vxold,densold
       integer, parameter :: ghosts = 50 ! min(ghosts) = 1
@@ -38,6 +38,16 @@
       read(13,*) nxo,nyo,nzo
       read(13,*) aaa,time
       read(13,*) istro3,stro3
+!     y stretching of the old grid (line added later: older files
+!     do not have it, and the current y grid is then assumed)
+      read(13,*,iostat=ios) istroy,stroy
+      if(ios.ne.0) then
+       istroy = istr
+       stroy  = strr
+       write(*,*) 'continua_grid.dat has no y-grid line: ', &
+                  'assuming the old y grid used istr, strr = ', &
+                  istr,strr
+      endif
       close(13)
       endif
       
@@ -48,11 +58,14 @@
       call MPI_BCAST(nzo,1,MPI_INTEGER,0,MPI_COMM_WORLD,ierr)
       call MPI_BCAST(istro3,1,MPI_INTEGER,0,MPI_COMM_WORLD,ierr)
       call MPI_BCAST(stro3,1,MDP,0,MPI_COMM_WORLD,ierr)
+      call MPI_BCAST(istroy,1,MPI_INTEGER,0,MPI_COMM_WORLD,ierr)
+      call MPI_BCAST(stroy,1,MDP,0,MPI_COMM_WORLD,ierr)
       call MPI_BCAST(time,1,MDP,0,MPI_COMM_WORLD,ierr)
       
 !EP   Check whether grid specifications have been updated
       if(nyo.ne.ny.or.nzo.ne.nz.or.nxo.ne.nx &
-       .or.istro3.ne.istr3.or.stro3.ne.str3) then
+       .or.istro3.ne.istr3.or.stro3.ne.str3 &
+       .or.istroy.ne.istr.or.stroy.ne.strr) then
       if(myid.eq.0) write(*,*) "Interpolating new grid"
       if(nx.gt.nxo*2.or.ny.gt.nyo*2.or.nz.gt.nzo*2) then
       if(myid.eq.0) write(*,*) "New grid resolution can not be more",&
@@ -91,7 +104,7 @@
       endif
 
       call interp(vxold,vx(1:nx,1:ny,kstart:kend),nxo,nyo,nzo, &
-       istro3,stro3,1,kstartog,kendog)
+       istro3,stro3,istroy,stroy,1,kstartog,kendog)
 
       deallocate(vxold)
 
@@ -110,7 +123,7 @@
       endif
 
       call interp(vyold,vy(1:nx,1:ny,kstart:kend),nxo,nyo,nzo, &
-       istro3,stro3,2,kstartog,kendog)
+       istro3,stro3,istroy,stroy,2,kstartog,kendog)
 
       deallocate(vyold)
 
@@ -129,7 +142,7 @@
       endif
 
       call interp(vzold,vz(1:nx,1:ny,kstart:kend),nxo,nyo,nzo, &
-       istro3,stro3,3,kstartog,kendog)
+       istro3,stro3,istroy,stroy,3,kstartog,kendog)
 
       deallocate(vzold)
 
@@ -141,14 +154,14 @@
        densold(1:nxo,1:nyo,kstartog-1:kendog+1))
 
       call interp(densold,dens(1:nx,1:ny,kstart:kend),nxo,nyo,nzo, &
-       istro3,stro3,4,kstartog,kendog)
+       istro3,stro3,istroy,stroy,4,kstartog,kendog)
 
 !EP   pr (dataset 4, cell-centred)
       call mpi_read_continua(nxo,nyo,nzo,kstartog,kendog,4, &
        densold(1:nxo,1:nyo,kstartog-1:kendog+1))
 
       call interp(densold,pr(1:nx,1:ny,kstart:kend),nxo,nyo,nzo, &
-       istro3,stro3,4,kstartog,kendog)
+       istro3,stro3,istroy,stroy,4,kstartog,kendog)
 
       deallocate(densold)
 
@@ -164,7 +177,8 @@
       endif
 !RO   Outflow variables
 
-      if(nxo.eq.nx.and.nyo.eq.ny) then
+      if(nxo.eq.nx.and.nyo.eq.ny.and.istroy.eq.istr &
+         .and.stroy.eq.strr) then
 
       if(kstart.eq.1) call read_inflow_vars
 

@@ -395,7 +395,8 @@
           real d,wfip,wfjp,wfim,wfjm,wsum,wwal
           real xm,ym,zm,xmt,ymt,zmt,xm1,ym1,zm1,xm2,ym2,zm2,xm3,ym3,zm3
           real dist1,dist2p,dist2m,distmp,distmt,distpt
-          integer iflag,jflag,kflag,iflagt
+          integer iflag,jflag,kflag,iflagt,nsh,ish
+          real period,xc0
           integer ibcc(nx,ny,nz),ibv0,ibv1,ibv2,ibv3,ibv4,ibv5,ibv6,ibsum
           real xa,ya,za,xb,yb,zb,xc,yc,zc
           real minxaxbxc,minyaybyc,minzazbzc
@@ -437,10 +438,36 @@
           xcc  = xp(i,j)
 
           if (ibv1.ne.ibv2) then
+!            x is periodic and uniform. At i=1 and i=nx the neighbour
+!            across the boundary is shifted by one period so the segment
+!            spans only the two adjacent cells; the copy shifted the other
+!            way is also tested so a body crossing x=0 is found from both
+!            sides of the domain.
+             period = real(nx)*(xp(2,j)-xp(1,j))
+             nsh = 1
+             if (i.eq.1 .or. i.eq.nx) nsh = 2
+             do ish=1,nsh
              yccm = yp(im,j)
              yccp = yp(ip,j)
              xccm = xp(im,j)
              xccp = xp(ip,j)
+             xc0  = xcc
+             if (i.eq.1) then
+                if (ish.eq.1) then
+                   xccm = xccm-period
+                else
+                   xccp = xccp+period
+                   xc0  = xcc+period
+                endif
+             endif
+             if (i.eq.nx) then
+                if (ish.eq.1) then
+                   xccp = xccp+period
+                else
+                   xccm = xccm-period
+                   xc0  = xcc-period
+                endif
+             endif
              do n=1,nb
                 xa = xyzb(n,1)
                 ya = xyzb(n,2)
@@ -469,17 +496,20 @@
                          xm1 = xmt
                          ym1 = ymt
                          zm1 = zmt
-                         dist1 =sqrt((ycc -ym1)**2+(xcc -xm1)**2)
+                         dist1 =sqrt((ycc -ym1)**2+(xc0 -xm1)**2)
                          dist2p=sqrt((yccp-ym1)**2+(xccp-xm1)**2)
                          dist2m=sqrt((yccm-ym1)**2+(xccm-xm1)**2)
                          if (ibv1.eq.1) w(1) = dist1/dist2m
                          if (ibv2.eq.1) w(2) = dist1/dist2p
                          if (w(1).ne.0.0.and.w(2).ne.0.0) write(*,*) 'REALLY WARNING:iflag'
                          ntr1=n
+!                        crossing point in the unshifted frame
+                         xm1 = xm1-(xc0-xcc)
                       endif
                    endif
                 endif
                enddo
+             enddo   ! ish
             endif
 !'
             if (ibv3.ne.ibv4) then
@@ -635,14 +665,30 @@
           integer, parameter :: mcross=1000
           real xcc,ycc,zcc,xm,ym,zm,zcross(mcross),zcrosso(mcross),ztmin
           real xa,ya,za,xb,yb,zb,xc,yc,zc
+          real jitx,jity,zlo,zhi
+          integer itry
 
           nins=0
           next=0
 
+!         ray offsets (a millionth of the grid spacing) and ray extent
+          jitx = 1.0e-6*sqrt(2.0)*abs(x(min(2,ni),1)-x(1,1))
+          jity = 1.0e-6*sqrt(3.0)*abs(y(1,nj)-y(1,1))/real(max(nj-1,1))
+          zlo  = min(-100.0, z(1)-1.0)
+          zhi  = max( 100.0, z(nk)+1.0)
+
           do i=nii,nif
              do j=nji,njf
-                xcc = x(i,j)
-                ycc = y(i,j)
+!               Cast the ray through a point offset from the grid line by a
+!               tiny amount with an irrational x:y ratio, so it cannot pass
+!               exactly through a mesh edge or vertex (grid-aligned STLs
+!               would otherwise give double or grazing hits and flip the
+!               parity of the whole column). Every hit is then a real
+!               crossing and no deduplication is needed. If the count is
+!               still odd (open mesh or bad luck), retry with another offset.
+                do itry=1,4
+                xcc = x(i,j) + jitx*real(itry)
+                ycc = y(i,j) + jity*real(itry)
                 icross = 0
                 do n=1,nb
                    xa = xyzb(n,1)
@@ -657,7 +703,7 @@
 
                    if ((ycc.ge.min(ya,yb,yc).and.ycc.le.max(ya,yb,yc)).and.       &
                        (xcc.ge.min(xa,xb,xc).and.xcc.le.max(xa,xb,xc))) then
-                      call segtriint(xcc,ycc,-100.,xcc,ycc,100.,xa,ya,za,xb,yb,zb,xc,yc,zc,xm,ym,zm,iflag)
+                      call segtriint(xcc,ycc,zlo,xcc,ycc,zhi,xa,ya,za,xb,yb,zb,xc,yc,zc,xm,ym,zm,iflag)
                       if (iflag.eq.1) then
                          icross = icross+1
                          if (icross.gt.mcross) then
@@ -669,26 +715,12 @@
                       endif
                    endif
                 enddo
-
                 ncross = icross
-
-!   eliminate duplicate intersection
-
-                if (ncross.gt.2) then
-                   icross  = 1
-                   zcrosso(1)=zcross(1)
-                   do i1=2,ncross
-                      found = 0
-                      do i2=1,icross
-                         if (abs(zcrosso(i2)-zcross(i1)).lt.1.0E-12) found = 1
-                      enddo
-                      if (found.eq.0) then
-                         icross = icross+1
-                         zcrosso(icross) = zcross(i1)
-                      endif
-                   enddo
-                   ncross = icross
-                   zcross(1:ncross) = zcrosso(1:ncross)
+                if (mod(ncross,2).eq.0) exit
+                enddo   ! itry
+                if (mod(ncross,2).ne.0) then
+                   write(*,*) 'tag3d: odd number of ray crossings at i,j=', &
+                              i,j,'; is the STL watertight?'
                 endif
 
                 do i1=1,ncross

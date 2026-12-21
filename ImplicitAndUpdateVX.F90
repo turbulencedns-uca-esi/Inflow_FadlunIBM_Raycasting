@@ -98,10 +98,10 @@
         ru1(ic,jc,kc)=dq(ic,jc,kc)
        enddo
 
-!$OMP  PARALLEL DO
-!$OMP& DEFAULT(SHARED)
-!$OMP& PRIVATE(jc,jm,jp,ic,ip,im)
-!$OMP& PRIVATE(d11vx,d22vx,d33vx,dcvx,dpx11)
+!$OMP  PARALLEL DO &
+!$OMP  DEFAULT(SHARED) &
+!$OMP  PRIVATE(jc,jm,jp,ic,ip,im,ammj,accj,appj) &
+!$OMP  PRIVATE(d11vx,d22vx,d33vx,dcvx,dpx11)
        do jc=2,nym-1
         jm=jmv(jc)
         jp=jpv(jc)

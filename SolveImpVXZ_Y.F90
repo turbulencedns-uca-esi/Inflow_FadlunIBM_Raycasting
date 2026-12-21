@@ -22,13 +22,23 @@
       real, dimension(ny):: amjl,apjl,acjl,fjl
       real :: amjT(nym-1),acjT(nym),apjT(nym-1),appj(ny-3)
 
-      betadx=beta*al
-
-      do jc=1,nym
-       apjl(jc)=-ap3j(jc)*betadx
-       acjl(jc)=1.0-ac3j(jc)*betadx
-       amjl(jc)=-am3j(jc)*betadx
-      end do
+      if(l.eq.4) then
+!      scalar: diffusivity 1/pec and adiabatic-wall coefficients,
+!      consistent with the explicit term in ImplicitAndUpdateTemp
+       betadx=betasc*al
+       do jc=1,nym
+        apjl(jc)=-apscj(jc)*betadx
+        acjl(jc)=1.0-acscj(jc)*betadx
+        amjl(jc)=-amscj(jc)*betadx
+       end do
+      else
+       betadx=beta*al
+       do jc=1,nym
+        apjl(jc)=-ap3j(jc)*betadx
+        acjl(jc)=1.0-ac3j(jc)*betadx
+        amjl(jc)=-am3j(jc)*betadx
+       end do
+      end if
 
       amjT=amjl(2:nym)
       apjT=apjl(1:(nym-1))
@@ -37,9 +47,9 @@
       call dgttrf(nym,amjT,acjT,apjT,appj,jpiv,info)
 
       do kc=kstart,kend
-!$OMP  PARALLEL DO
-!$OMP& DEFAULT(SHARED)
-!$OMP& PRIVATE(jc,ic,fjl)
+!$OMP  PARALLEL DO &
+!$OMP  DEFAULT(SHARED) &
+!$OMP  PRIVATE(jc,ic,fjl,info)
        do ic=1,nxm
         do jc=1,nym
          fjl(jc)=rhs(ic,jc,kc)

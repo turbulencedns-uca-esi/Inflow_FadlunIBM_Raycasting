@@ -114,8 +114,9 @@
       enddo
 
 #ifdef _OPENMP
-!$OMP  PARALLEL
-!$OMP& REDUCTION(+:nt)
+      nt = 0
+!$OMP  PARALLEL &
+!$OMP  REDUCTION(+:nt)
       nt = nt + 1
 !$OMP  END PARALLEL
       call dfftw_init_threads(fftw_info)
