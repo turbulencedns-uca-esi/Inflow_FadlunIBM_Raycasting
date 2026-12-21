@@ -8,7 +8,7 @@
 !                                                         !
 !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
 
-          subroutine ibgrid3d (ni,nj,nk,th,rr,zz,mpugeo,nb,xyzb,nxyz,kfirst,klast)
+          subroutine ibgrid3d (ni,nj,nk,th,rr,zz,mpugeo,nb,xyzb,kfirst,klast)
 !
 !         Tags the grid of each component against the STL and builds the
 !         IBM point lists for cells k=kfirst..klast only (the caller's
@@ -21,7 +21,7 @@
                                npunfx,npunifx,ibm_reserve
           implicit none
           integer ni,nj,nk,nb,mpugeo,kfirst,klast
-          real th(ni),rr(nj),zz(nk),xyzb(mpugeo,9),nxyz(mpugeo,3)
+          real th(ni),rr(nj),zz(nk),xyzb(mpugeo,9)
           real,    dimension(:,:  ), allocatable :: xp,yp
           real,    dimension(:    ), allocatable :: zp
           integer, dimension(:,:,:), allocatable :: ibpoint
@@ -81,7 +81,7 @@
                if (itmp.eq. 0) then
                 n = npunfx(loop) + 1
                 call ibm_reserve(n,0)
-                call int3d(i,j,k,nx,ny,nz,kl,ku,xp,yp,zp,mpugeo,nb,xyzb,nxyz,ibpoint,ie,je,ke,wp,xm,ym,zm,ntrp)
+                call int3d(i,j,k,nx,ny,nz,kl,ku,xp,yp,zp,mpugeo,nb,xyzb,ibpoint,ie,je,ke,wp,xm,ym,zm,ntrp)
                 npunfx(loop) = n
                 indgeo (loop,n,1)=i
                 indgeo (loop,n,2)=j
@@ -294,13 +294,13 @@
           end function isclive3d
 !...................................................................................
 !***********************************************************************************
-          subroutine int3d(i,j,k,nx,ny,nz,kl,ku,xp,yp,zp,mpugeo,nb,xyzb,nxyz,ibcc,ie,je,ke,wp,xm,ym,zm,ntrp)
+          subroutine int3d(i,j,k,nx,ny,nz,kl,ku,xp,yp,zp,mpugeo,nb,xyzb,ibcc,ie,je,ke,wp,xm,ym,zm,ntrp)
 
           implicit none
           integer i,j,k,nx,ny,nz,nb,id,n,mpugeo,ntr1,ntr2,ntr3,ntrp
           integer im,ip,jm,jp,km,kp,ie,je,ke
           real xp(nx,ny),yp(nx,ny),zp(nz),w(7),wi(7),wp,wpi
-          real xyzb(mpugeo,9),nxyz(mpugeo,3),norm(6),normp
+          real xyzb(mpugeo,9),norm(6),normp
           real xcc,xccm,xccp,ycc,yccm,yccp,zcc,zccp,zccm
           real di,dj,dk,dm,wmax,wmin
           real d,wfip,wfjp,wfim,wfjm,wsum,wwal
@@ -664,121 +664,118 @@
           end subroutine tag3d
 !...................................................................................
 !***********************************************************************************
-          subroutine readgeo3ddim(nb,namefile)
-
+          subroutine ReadSTL(namefile)
+!
+!         Reads an STL file, binary or ASCII, into xyzbfx(nbfx,9)
+!         (ibm_param) and sets stlsum, the sum of all vertex coordinates.
+!         The format is detected from the file size: a binary STL is an
+!         80-byte header, a 4-byte triangle count n and 50 bytes per
+!         triangle, so its size is exactly 84+50n (binary STL is
+!         little-endian, as on x86). Otherwise the file is read as ASCII:
+!         every "vertex x y z" line is taken, in any case and across any
+!         number of solids, and other lines are ignored. Normals are not
+!         read (they are not used).
+!
+          use ibm_param, only: nbfx, xyzbfx, stlsum
           implicit none
-          character(50)  namefile,string
-          integer nb
+          character(*), intent(in) :: namefile
+          logical :: ex, binary
+          integer :: u, ios, n, nv, t
+          integer(kind=4) :: n32
+          integer(kind=2) :: attr
+          integer(kind=8) :: fsize
+          real(kind=4) :: rn(3), rv(9)
+          character(len=80) :: header
+          character(len=512) :: line, word
+          real :: v(3)
 
-          open(11,file=namefile)
-          nb = 0
-10        read(11,*,err=98)string
-
-          if (string.eq.'solid') goto 10
-          if (string.eq.'endsolid') goto 99
-          if (string.eq.'facet') goto 10
-          if (string.eq.'endfacet') goto 10
-
-          if (string.eq.'outer') then
-             nb = nb+1
-             read(11,*)string
-             read(11,*)string
-             read(11,*)string
-             goto 10
+          inquire(file=trim(namefile), exist=ex)
+          if (.not.ex) then
+             write(*,*) 'ReadSTL: STL file not found: ', trim(namefile)
+             call MpiAbort
           endif
 
-          if (string.eq.'endloop') goto 10
-98        write(*,*)' Error in STL file '
-99        close(11)
-          write(*,*)' STL with ',nb,' surface triangles '
-
-          return
-          end subroutine readgeo3ddim
-!...................................................................................
-!***********************************************************************************
-          subroutine readgeo3d(mpugeo,xyzb,bar,area,nb,namefile)
-
-          implicit none
-          integer j,nb,i,l,mpugeo
-          real xyzb(mpugeo,9),bar(mpugeo,3),area(mpugeo)
-          character(50)  namefile,string
-          real d12,d23,d31,sp
-
-          open(11,file=namefile)
-          j = 0
-10        read(11,*,err=98)string
-
-          if (string.eq.'solid') goto 10
-          if (string.eq.'endsolid') goto 99
-          if (string.eq.'facet') goto 10
-          if (string.eq.'endfacet') goto 10
-
-          if (string.eq.'outer') then
-             j = j+1
-             if (j.gt.mpugeo) then
-                write(*,*) 'readgeo3d: STL has more than ',mpugeo, &
-                           ' triangles; increase mpugeo'
-                stop
-             endif
-             read(11,*)string,(xyzb(j,i),i=1,3)
-             read(11,*)string,(xyzb(j,i),i=4,6)
-             read(11,*)string,(xyzb(j,i),i=7,9)
-             goto 10
+          binary = .false.
+          open(newunit=u, file=trim(namefile), access='stream', &
+               form='unformatted', status='old', action='read')
+          inquire(unit=u, size=fsize)
+          if (fsize.ge.84) then
+             read(u, pos=1) header
+             read(u) n32
+             if (n32.gt.0 .and. fsize.eq.84_8+50_8*int(n32,8)) binary = .true.
           endif
 
-          if (string.eq.'endloop') goto 10
-98        write(*,*)' Error in STL file '
-99        close(11)
+          if (binary) then
+             nbfx = n32
+             if (allocated(xyzbfx)) deallocate(xyzbfx)
+             allocate(xyzbfx(nbfx,9))
+             do t=1,nbfx
+                read(u, iostat=ios) rn, rv, attr
+                if (ios.ne.0) then
+                   write(*,*) 'ReadSTL: binary STL ends early at triangle ',t
+                   call MpiAbort
+                endif
+                xyzbfx(t,1:9) = real(rv,kind(v))
+             enddo
+             close(u)
+          else
+             close(u)
+!            ASCII: first count the vertex lines, then read them
+             nv = 0
+             do n=1,2
+                open(newunit=u, file=trim(namefile), status='old', &
+                     action='read', form='formatted')
+                nv = 0
+                do
+                   read(u, '(a)', iostat=ios) line
+                   if (ios.ne.0) exit
+                   line = adjustl(line)
+                   word = line(1:6)
+                   call lowercase(word)
+                   if (word(1:6).eq.'vertex') then
+                      nv = nv+1
+                      if (n.eq.2) then
+                         read(line(7:), *, iostat=ios) v
+                         if (ios.ne.0) then
+                            write(*,*) 'ReadSTL: bad vertex line: ', trim(line)
+                            call MpiAbort
+                         endif
+                         t = (nv-1)/3+1
+                         xyzbfx(t, 3*mod(nv-1,3)+1:3*mod(nv-1,3)+3) = v
+                      endif
+                   endif
+                enddo
+                close(u)
+                if (n.eq.1) then
+                   if (nv.eq.0 .or. mod(nv,3).ne.0) then
+                      write(*,*) 'ReadSTL: ', trim(namefile), &
+                         ' is not a valid STL (', nv, ' vertex lines)'
+                      call MpiAbort
+                   endif
+                   nbfx = nv/3
+                   if (allocated(xyzbfx)) deallocate(xyzbfx)
+                   allocate(xyzbfx(nbfx,9))
+                endif
+             enddo
+          endif
 
-          do l=1,nb
-             bar(l,1)=(xyzb(l,1)+xyzb(l,4)+xyzb(l,7))/3.
-             bar(l,2)=(xyzb(l,2)+xyzb(l,5)+xyzb(l,8))/3.
-             bar(l,3)=(xyzb(l,3)+xyzb(l,6)+xyzb(l,9))/3.
-     
-             d12=sqrt( (xyzb(l,1)-xyzb(l,4))**2. &
-                      +(xyzb(l,2)-xyzb(l,5))**2. &
-                      +(xyzb(l,3)-xyzb(l,6))**2. )
-             d23=sqrt( (xyzb(l,4)-xyzb(l,7))**2. &
-                      +(xyzb(l,5)-xyzb(l,8))**2. &
-                      +(xyzb(l,6)-xyzb(l,9))**2. )
-             d31=sqrt( (xyzb(l,7)-xyzb(l,1))**2. &
-                      +(xyzb(l,8)-xyzb(l,2))**2. &
-                      +(xyzb(l,9)-xyzb(l,3))**2. )
-             sp=(d12+d23+d31)/2.
-             area(l)=sqrt(sp*(sp-d12)*(sp-d23)*(sp-d31))
+          stlsum = sum(xyzbfx)
+          if (binary) then
+             write(*,*) ' binary STL with ',nbfx,' surface triangles'
+          else
+             write(*,*) ' ASCII STL with ',nbfx,' surface triangles'
+          endif
 
-!             write(23,823) l,(bar(l,i),i=1,3)
-823          format(i5,3(2x,e14.7))
+          contains
+
+          subroutine lowercase(s)
+          character(*), intent(inout) :: s
+          integer :: i
+          do i=1,len(s)
+             if (s(i:i).ge.'A' .and. s(i:i).le.'Z') &
+                s(i:i) = achar(iachar(s(i:i))+32)
           enddo
-          close(23)
+          end subroutine lowercase
 
-          return
-          end subroutine readgeo3d
-!...................................................................................
-!***********************************************************************************
-          subroutine readnormals(mpugeo,nxyz,nb,namefile)
-
-          implicit none
-          integer j,nb,i,mpugeo
-          real nxyz(mpugeo,3)
-          character(50)  namefile,string
-
-          open(11,file=namefile)
-          read(11,*)string
-          do j=1,nb
-             read(11,*)string,string,(nxyz(j,i),i=1,3)
-             read(11,*)string
-             read(11,*)string
-             read(11,*)string
-             read(11,*)string
-             read(11,*)string
-             read(11,*)string
-824          format(i5,3(2x,e14.7))
-          enddo
-          read(11,*)string
-          close(11)
-          close(24)
-
-          return
-          end subroutine readnormals
+          end subroutine ReadSTL
 !...................................................................................

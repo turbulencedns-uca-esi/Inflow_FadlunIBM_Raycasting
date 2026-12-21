@@ -177,21 +177,21 @@ cc   Find nearest grid value
 
       if(myid.eq.numtasks-1) then
       if(bifk.lt.kstarto-1) then
-      write(*,*) "ERROR: INSUFFICIENT GHOSTS in inirea.F 
+      write(*,*) "ERROR: too few ghost planes in ReadFlowField 
      &      for myid: ",myid
       write(*,*) "INCREASE BY: ",kstarto-bifk
       call MPI_ABORT(MPI_COMM_WORLD,1,ierr)
       endif
       elseif(myid.eq.0) then
       if(bick.gt.kendo+1) then
-      write(*,*) "ERROR: INSUFFICIENT GHOSTS in inirea.F 
+      write(*,*) "ERROR: too few ghost planes in ReadFlowField 
      &      for myid: ",myid
       write(*,*) "INCREASE BY: ",bick-kendo
       call MPI_ABORT(MPI_COMM_WORLD,1,ierr)
       endif
       else
       if(bifk.lt.kstarto-1.or.bick.gt.kendo+1) then
-      write(*,*) "ERROR: INSUFFICIENT GHOSTS in inirea.F 
+      write(*,*) "ERROR: too few ghost planes in ReadFlowField 
      &      for myid: ",myid
       write(*,*) "INCREASE BY: ",max(kstarto-bifk,bick-kendo)
       call MPI_ABORT(MPI_COMM_WORLD,1,ierr)

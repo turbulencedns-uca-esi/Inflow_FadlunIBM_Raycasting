@@ -171,13 +171,13 @@
         use param
         implicit none
         integer :: npunt,npunr,npunz,npund
-        integer :: nbfx,mpugeo
+        integer :: nbfx
         integer :: niix, nifx, njix, njfx, nkix, nkfx
-        parameter (mpugeo=45000)
         real,allocatable,dimension(:,:,:) :: forclo
-        real,dimension(mpugeo,9) :: xyzbfx
-        real,dimension(mpugeo,3) :: barfx, nxyzfx
-        real,dimension(mpugeo) :: areafx
+!       STL triangles (vertices x1,y1,z1,...,z3), nbfx of them, and the
+!       sum of all vertex coordinates (identifies the STL in ray.data)
+        real,allocatable,dimension(:,:) :: xyzbfx
+        real :: stlsum
         real, allocatable, dimension(:,:) :: plth1, plth2
         real, allocatable, dimension(:,:) :: kpllo,kplup
 !       IBM point lists of this rank's slab, component l=1..4:

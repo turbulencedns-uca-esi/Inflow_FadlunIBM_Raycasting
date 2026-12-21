@@ -96,11 +96,9 @@
 !        Raycast from stl
          if (ismaster) write(*,*) 'Read geometry from ',stlfx
 
-         call readgeo3ddim(nbfx,stlfx)
-         call readgeo3d(mpugeo,xyzbfx,barfx,areafx,nbfx,stlfx)
-         call readnormals(mpugeo,nxyzfx,nbfx,stlfx)
+         call ReadSTL(stlfx)
 
-         call ibgrid3d(nx,ny,nz,xc,yc,zz,mpugeo,nbfx,xyzbfx,nxyzfx, &
+         call ibgrid3d(nx,ny,nz,xc,yc,zz,nbfx,nbfx,xyzbfx, &
                        kstart,kend)
 
          call WriteRayData

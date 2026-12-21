@@ -88,8 +88,11 @@ $(PROGRAM) : $(MODULES) $(OBJECTS)
 param.o: param.F90
 	$(FC) -c $(OP_COMP) param.F90
 
-um_ib.o: um_ib.f90
+um_ib.o: um_ib.f90 $(MODULES)
 	$(FC) -c $(OP_COMP) um_ib.f90
+
+# modules other than those in param.F90
+InitArrays.o SolvePressureCorrection.o: AuxiliaryRoutines.o
 
 %.o:   %.F $(MODULES)
 	$(FC) -c $(OP_COMP) $< 

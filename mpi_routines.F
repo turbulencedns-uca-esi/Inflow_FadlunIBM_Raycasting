@@ -201,6 +201,8 @@ c==================================================
       use local_arrays
       use mpi_param
       use stat_arrays
+      use ibm_param, only: indgeo,indgeoe,indgeoee,distb,xyzbfx
+      use ibm_mask
       implicit none
       
       if(allocated(vx)) deallocate(vx)
@@ -218,6 +220,21 @@ c==================================================
       if(allocated(ru1)) deallocate(ru1)
       if(allocated(ru2)) deallocate(ru2)
       if(allocated(ru3)) deallocate(ru3)
+      if(allocated(ruro)) deallocate(ruro)
+      if(allocated(hro)) deallocate(hro)
+      if(allocated(dens)) deallocate(dens)
+      if(allocated(dq)) deallocate(dq)
+
+      if(allocated(indgeo)) deallocate(indgeo)
+      if(allocated(indgeoe)) deallocate(indgeoe)
+      if(allocated(indgeoee)) deallocate(indgeoee)
+      if(allocated(distb)) deallocate(distb)
+      if(allocated(xyzbfx)) deallocate(xyzbfx)
+      if(allocated(ibmk)) deallocate(ibmk)
+      if(allocated(ibmkt)) deallocate(ibmkt)
+      if(allocated(lmx)) deallocate(lmx)
+      if(allocated(lmy)) deallocate(lmy)
+      if(allocated(lmz)) deallocate(lmz)
       
       
       !---------------------------------------
@@ -232,14 +249,13 @@ c==================================================
       
       if(allocated(offsetf)) deallocate(offsetf)
       
-#ifdef STATS
+!     (allocated in InitArrays whether or not STATS is defined)
       if(allocated(vx_me)) deallocate(vx_me)
       if(allocated(vy_me)) deallocate(vy_me)
       if(allocated(vz_me)) deallocate(vz_me)
       if(allocated(vx_rms)) deallocate(vx_rms)
       if(allocated(vy_rms)) deallocate(vy_rms)
       if(allocated(vz_rms)) deallocate(vz_rms)
-#endif
     
       end subroutine mem_dealloc
 c================================================

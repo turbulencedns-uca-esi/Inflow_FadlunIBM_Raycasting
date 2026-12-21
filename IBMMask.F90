@@ -120,19 +120,36 @@
       end subroutine TriMaskSolve
 
 !==============================================================================
-!     ray.data holds the whole-domain IBM point lists, per component
-!     l=1..4: a record (inside count, forcing count), then for each
-!     forcing point and m=1..3 the records indgeo, indgeoe, distb, then
-!     for each inside point and m=1..3 the record indgeoee.
-!     Each rank holds only its slab's points, in k order, so the ranks
-!     append their parts in turn and the file is the same as one written
-!     from a whole-domain list.
+!     ray.data holds the whole-domain IBM point lists.
+!
+!     Format IBMRAY03 (unformatted, sequential):
+!       'IBMRAY03'
+!       nx, ny, nz, istr, istr3
+!       xlen, ylen, zlen, strr, str3
+!       stlfx, nbfx, stlsum        (STL name, triangle count, vertex sum)
+!       then for each component l=1..4:
+!         (inside count, forcing count)
+!         forcing points, in blocks:  n ; indgeo(n,3) ; indgeoe(n,3) ; distb(n)
+!         inside points, in blocks:   n ; indgeoee(n,3)
+!     Each rank writes its slab's points as one block, in rank (= k)
+!     order. The older format (no header, one record per integer) is
+!     still read, without the checks.
 
       subroutine WriteRayData
       use mpih
+      use param
       use ibm_param
       implicit none
-      integer :: l,n,m,r,totf,toti
+      integer :: l,n,r,totf,toti
+
+      if(myid.eq.0) then
+       open(555,file='ray.data',form='unformatted',status='replace')
+       write(555) 'IBMRAY03'
+       write(555) nx,ny,nz,istr,istr3
+       write(555) xlen,ylen,zlen,strr,str3
+       write(555) stlfx,nbfx,stlsum
+       close(555)
+      end if
 
       do l=1,4
        call MPI_ALLREDUCE(npunfx(l),totf,1,MPI_INTEGER,MPI_SUM, &
@@ -140,40 +157,32 @@
        call MPI_ALLREDUCE(npunifx(l),toti,1,MPI_INTEGER,MPI_SUM, &
                           MPI_COMM_WORLD,ierr)
        if(myid.eq.0) then
-        if(l.eq.1) then
-         open(555,file='ray.data',form='unformatted',status='replace')
-        else
-         open(555,file='ray.data',form='unformatted',status='old', &
-              position='append')
-        end if
+        open(555,file='ray.data',form='unformatted',status='old', &
+             position='append')
         write(555) toti,totf
         close(555)
        end if
        call MPI_BARRIER(MPI_COMM_WORLD,ierr)
        do r=0,numtasks-1
-        if(myid.eq.r.and.npunfx(l).gt.0) then
+        n = npunfx(l)
+        if(myid.eq.r.and.n.gt.0) then
          open(555,file='ray.data',form='unformatted',status='old', &
               position='append')
-         do n=1,npunfx(l)
-          do m=1,3
-           write(555) indgeo(l,n,m)
-           write(555) indgeoe(l,n,m)
-           write(555) distb(l,n)
-          enddo
-         enddo
+         write(555) n
+         write(555) indgeo(l,1:n,1:3)
+         write(555) indgeoe(l,1:n,1:3)
+         write(555) distb(l,1:n)
          close(555)
         end if
         call MPI_BARRIER(MPI_COMM_WORLD,ierr)
        enddo
        do r=0,numtasks-1
-        if(myid.eq.r.and.npunifx(l).gt.0) then
+        n = npunifx(l)
+        if(myid.eq.r.and.n.gt.0) then
          open(555,file='ray.data',form='unformatted',status='old', &
               position='append')
-         do n=1,npunifx(l)
-          do m=1,3
-           write(555) indgeoee(l,n,m)
-          enddo
-         enddo
+         write(555) n
+         write(555) indgeoee(l,1:n,1:3)
          close(555)
         end if
         call MPI_BARRIER(MPI_COMM_WORLD,ierr)
@@ -183,47 +192,140 @@
       end subroutine WriteRayData
 
 !==============================================================================
-!     Read ray.data, keeping only the points of this rank's slab
+!     Read ray.data, keeping only the points of this rank's slab. The
+!     header must match the current grid and domain; if the STL named in
+!     bou.in exists, it must also match the one ray.data was made from.
 
       subroutine ReadRayData
       use mpih
+      use param
       use ibm_param
       use mpi_param, only: kstart,kend
       implicit none
-      integer :: l,n,m,totf,toti,a(3),b(3)
-      real :: d
+      integer :: l,n,m,totf,toti,a(3),b(3),ios,ngot,nch,j
+      integer :: rnx,rny,rnz,ristr,ristr3,rnb
+      real :: d,rxl,ryl,rzl,rstr,rstr3,rsum
+      character(len=8) :: tag
+      character(len=50) :: rstl
+      logical :: ex
+      integer, allocatable :: ia(:,:), ib(:,:)
+      real, allocatable :: dd(:)
 
       npunfx = 0
       npunifx = 0
       open(555,file='ray.data',form='unformatted',status='old')
+      read(555,iostat=ios) tag
+      if(ios.ne.0 .or. tag.ne.'IBMRAY03') then
+!      old format: no header, nothing to check
+       if(ismaster) write(*,*) 'ray.data is in the old format: it is ', &
+          'not checked against the grid or the STL'
+       rewind(555)
+       do l=1,4
+        read(555) toti,totf
+        do n=1,totf
+         do m=1,3
+          read(555) a(m)
+          read(555) b(m)
+          read(555) d
+         enddo
+         call keepf(l,a,b,d)
+        enddo
+        do n=1,toti
+         do m=1,3
+          read(555) a(m)
+         enddo
+         call keepi(l,a)
+        enddo
+       enddo
+       close(555)
+       return
+      end if
+
+      read(555) rnx,rny,rnz,ristr,ristr3
+      read(555) rxl,ryl,rzl,rstr,rstr3
+      read(555) rstl,rnb,rsum
+      if(rnx.ne.nx.or.rny.ne.ny.or.rnz.ne.nz.or.ristr.ne.istr.or. &
+         ristr3.ne.istr3.or.rxl.ne.xlen.or.ryl.ne.ylen.or.rzl.ne.zlen &
+         .or.rstr.ne.strr.or.rstr3.ne.str3) then
+       if(ismaster) then
+        write(*,*) 'ray.data was made for another grid or domain:'
+        write(*,*) '  ray.data: n =',rnx,rny,rnz,' istr =',ristr,ristr3
+        write(*,*) '            L =',rxl,ryl,rzl,' str  =',rstr,rstr3
+        write(*,*) '  bou.in  : n =',nx,ny,nz,' istr =',istr,istr3
+        write(*,*) '            L =',xlen,ylen,zlen,' str  =',strr,str3
+        write(*,*) 'Set IRAY=1 to ray-cast again.'
+       end if
+       call MpiAbort
+      end if
+      inquire(file=trim(stlfx),exist=ex)
+      if(ex) then
+       call ReadSTL(stlfx)
+       if(nbfx.ne.rnb.or.abs(stlsum-rsum).gt.1.0d-10*max(1.0d0,abs(rsum))) then
+        if(ismaster) then
+         write(*,*) 'ray.data was made from a different STL: ', &
+                    trim(rstl),' (',rnb,' triangles), but bou.in names ', &
+                    trim(stlfx),' (',nbfx,' triangles)'
+         write(*,*) 'Set IRAY=1 to ray-cast again.'
+        end if
+        call MpiAbort
+       end if
+      else
+       if(ismaster) write(*,*) 'ray.data: STL ',trim(stlfx), &
+          ' not found, so it is not checked (made from ',trim(rstl),')'
+      end if
+
       do l=1,4
        read(555) toti,totf
-       do n=1,totf
-        do m=1,3
-         read(555) a(m)
-         read(555) b(m)
-         read(555) d
+       ngot = 0
+       do while(ngot.lt.totf)
+        read(555) nch
+        allocate(ia(nch,3),ib(nch,3),dd(nch))
+        read(555) ia
+        read(555) ib
+        read(555) dd
+        do j=1,nch
+         call keepf(l,ia(j,:),ib(j,:),dd(j))
         enddo
-        if(a(3).ge.kstart.and.a(3).le.kend) then
-         npunfx(l) = npunfx(l)+1
-         call ibm_reserve(npunfx(l),0)
-         indgeo(l,npunfx(l),:) = a
-         indgeoe(l,npunfx(l),:) = b
-         distb(l,npunfx(l)) = d
-        end if
+        deallocate(ia,ib,dd)
+        ngot = ngot+nch
        enddo
-       do n=1,toti
-        do m=1,3
-         read(555) a(m)
+       ngot = 0
+       do while(ngot.lt.toti)
+        read(555) nch
+        allocate(ia(nch,3))
+        read(555) ia
+        do j=1,nch
+         call keepi(l,ia(j,:))
         enddo
-        if(a(3).ge.kstart.and.a(3).le.kend) then
-         npunifx(l) = npunifx(l)+1
-         call ibm_reserve(0,npunifx(l))
-         indgeoee(l,npunifx(l),:) = a
-        end if
+        deallocate(ia)
+        ngot = ngot+nch
        enddo
       enddo
       close(555)
+
+      contains
+
+!     keep a forcing / inside point if it is in this rank's slab
+      subroutine keepf(l,a,b,d)
+      integer, intent(in) :: l,a(3),b(3)
+      real, intent(in) :: d
+      if(a(3).ge.kstart.and.a(3).le.kend) then
+       npunfx(l) = npunfx(l)+1
+       call ibm_reserve(npunfx(l),0)
+       indgeo(l,npunfx(l),:) = a
+       indgeoe(l,npunfx(l),:) = b
+       distb(l,npunfx(l)) = d
+      end if
+      end subroutine keepf
+
+      subroutine keepi(l,a)
+      integer, intent(in) :: l,a(3)
+      if(a(3).ge.kstart.and.a(3).le.kend) then
+       npunifx(l) = npunifx(l)+1
+       call ibm_reserve(0,npunifx(l))
+       indgeoee(l,npunifx(l),:) = a
+      end if
+      end subroutine keepi
 
       end subroutine ReadRayData
 

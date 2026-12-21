@@ -27,7 +27,6 @@
       access='sequential')
 
       if(ireset.eq.1) then    
-      rewind(92)
       rewind(94)
       rewind(95)
       rewind(97)

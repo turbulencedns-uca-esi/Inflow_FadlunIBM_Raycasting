@@ -22,6 +22,9 @@
       tin(3) = MPI_WTIME()
       if(ismaster) write(6,'(a,f10.2,a)') 'Total Iteration Time = ',tin(3) -tin(2),' sec.'
 
+!     divergence failure: every rank reports where (collective)
+      if(errorcode.eq.169) call LocateLargeDivergence
+
       if(ismaster) then
        call NotifyError(errorcode)
       endif
@@ -73,15 +76,14 @@
 164     format(10x,'cfl too large  ')
       else if(errorcode.eq.266) then
         write(6,268)
-268     format(10x,'velocities diverged')
+268     format(10x,'velocities diverged (|u|>1000 or NaN)')
       else if(errorcode.eq.169) then
         write(6,178)
         write(6,179)
         write(6,180)
-178     format(10x,'too large local residue for mass conservation at:')
-179     format(10x,'Probably the matrix in SolvePressureCorrection')
-180     format(10x,'is singular. Try changing nxm or str3')
-        call LocateLargeDivergence
+178     format(10x,'divergence above resid after the pressure correction')
+179     format(10x,'(see the per-rank report above). Check dt/CFL,')
+180     format(10x,'the IBM geometry and the inflow/outflow settings')
       else if(errorcode.eq.333) then
          write(*,*) "time greater than tmax"
          write(*,*) "statistics and continuation updated"
@@ -89,7 +91,7 @@
          write(*,*) "walltime greater than walltimemax"
          write(*,*) "statistics and continuation updated"
       else if(errorcode.eq.444) then
-         write(*,*) "FFT size in ny or nz is not efficient"
+         write(*,*) "FFT size in nx is not efficient"
       else
          write(*,*) "Maximum number of timesteps reached"
       end if

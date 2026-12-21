@@ -1,6 +1,6 @@
 # Audit: Inflow_FadlunIBM_Raycasting
 
-Audited commit `50ae0c0`. The high- and medium-severity bugs are now fixed, and a DCT pressure solve is added for uniform y. See [Fixes applied](#fixes-applied), [Medium fixes](#medium-fixes-second-pass) and [IBM memory](#ibm-memory-third-pass) at the end.
+Audited commit `50ae0c0`. The high-, medium- and low-severity items are now fixed, and a DCT pressure solve is added for uniform y. See [Fixes applied](#fixes-applied), [Medium fixes](#medium-fixes-second-pass), [IBM memory](#ibm-memory-third-pass) and [Low items](#low-items-fourth-pass) at the end.
 
 **Code layout.** x is periodic. y is wall-bounded (stretchable). z is the streamwise inflow/outflow direction, decomposed into MPI slabs. The pressure solve uses:
 - FFT in x,
@@ -208,8 +208,41 @@ The roughly 500 MB that goes away is virtual memory: the old static arrays were 
 
 Resident memory drops only when the body is large. Before, every rank held the whole-domain point lists, about 250 bytes per point index across all the old arrays. Now each rank holds only its own slab's points. For a body with a million IBM points on 16 ranks, that is roughly 250 MB per rank before and 16 MB after. The test body has about 6,000 points per component, so the difference is invisible here. Setup time is also unchanged on this small STL (2.8 s on 1 rank, 1.8 s on 4).
 
+
+## Low items (fourth pass)
+
+| item | fix |
+|---|---|
+| STL reader | New `ReadSTL` (um_ib.f90) replaces `readgeo3ddim`, `readgeo3d` and `readnormals`. **It reads binary STL** (detected by size: exactly 84+50n bytes, so a binary header that starts with "solid" is still recognised; little-endian) **and ASCII STL**. ASCII files are read line by line, keywords in any case, across any number of solids. A missing file, a truncated binary file, a malformed vertex line or a vertex count that is not a multiple of 3 stops the run with a message. The triangle array is allocatable and sized to the file, so the 45,000-triangle limit (`mpugeo`) is gone. Normals, barycentres and areas were read but never used, so they are no longer kept. |
+| bou.in | Names `WCrf.stl`, which is in the repository, instead of `wcatch4.stl`, which is not. |
+| ray.data | **New format `IBMRAY03`.** A header records the grid (n, istr, lengths, stretching), the STL name, its triangle count and the sum of its vertex coordinates. The points are written as array blocks, one per rank, instead of one record per integer. With `IRAY=0` the header must match bou.in, otherwise the run stops and says what differs. If the STL named in bou.in exists, it must be the one ray.data was made from. A file in the old format is still read, with a warning that it is not checked. |
+| vz outflow update | SolveImpVZ_Z indexes `vz(:,:,nz)` explicitly instead of relying on the loop variable left over after the loop. |
+| First time step (`aldto`) | Obsolete: `aldto` was removed with A1. |
+| Makefile | `um_ib.o` now depends on the modules (it uses `ibm_param`), and InitArrays and SolvePressureCorrection depend on the `AuxiliaryRoutines` module, so `make -j` works. The dead `inimov.F`, `mkmov.F` and `HdfRoutines.F90` are deleted. |
+| LocateLargeDivergence | It used to print nothing. Now, when the divergence check fails, every rank prints how many cells exceed `resid` and where its largest divergence is. QuitRoutine calls it on all ranks; before, only rank 0 ran it. |
+| mem_dealloc | Also frees `dens`, `hro`, `ruro`, `dq`, the IBM lists, the STL and the IBM masks. The statistics arrays are freed whether or not `STATS` is defined, since InitArrays always allocates them. |
+| OpenLogs | No longer rewinds unit 92, which is never opened (gfortran creates a `fort.92` for it). |
+| Messages | The divergence failure no longer blames a singular matrix in SolvePressureCorrection. "velocities diverged" mentions NaN. The unused code 444 says nx, not ny or nz. The regridding ghost error names ReadFlowField instead of `inirea.F`. The header of MpiAuxRoutines.F90 names the right file. |
+| Scalar blob (B10) | Placed in physical coordinates, z ≥ 0.97677·zlen and y ≤ 0.1171875·ylen. On the grid of the repository's bou.in that is exactly the original k≥241, j≤30; on other grids it now appears in the same place instead of nowhere. |
+
+### Verification of the fourth pass
+
+All runs use `-O0 -fcheck=all` and are bounds-clean.
+
+- **Repository Makefile:** `make -j8` builds cleanly.
+- **ASCII STL:** velocities and pressure are bit-identical to the previous code. The scalar differs only because the blob is now present on this grid.
+- **Binary STL against ASCII (the same float32 vertices, upper-case keywords, split into two solids):** both read 172 triangles and give bit-identical fields.
+- **ray.data:**
+  - Reading it back on the same grid gives bit-identical fields.
+  - A changed ny stops with the grid comparison.
+  - An STL with one moved vertex stops with "made from a different STL".
+  - A missing STL only warns.
+  - An old-format file is read with a warning and gives bit-identical fields.
+- **STL errors:** a missing STL and a truncated ASCII STL each stop with their message.
+- **Divergence failure** (`resid=1e-30`, 2 ranks): both ranks print their count and the location of their largest divergence.
+
 ### Still open
 
-- The low items, except the `PerTridiagSolve` index (fixed).
+- A6 and A8 have no direct test case, and C6/C7 (movie output) were not exercised.
 - The per-column ray casting in `tag3d` still runs over the whole x-y plane on every rank (it could skip triangles above the slab, or bin them).
 - Speed items 3–5 (buffers reused across transposes, IBM setup, `dgttrf` in every z solve).

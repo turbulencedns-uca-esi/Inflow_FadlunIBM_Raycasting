@@ -1,6 +1,6 @@
 !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
 !                                                         ! 
-!    FILE: HdfRoutines.F90                                !
+!    FILE: MpiAuxRoutines.F90                             !
 !    CONTAINS: subroutines MPI*                           !
 !                                                         ! 
 !    PURPOSE: Wrappers for MPI Routines                   !

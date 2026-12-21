@@ -42,11 +42,17 @@
       elseif(kc.gt.nz) then
       kc=nz
       endif
-      if((kc.gt.240).and.(kc.lt.280)) then
-      do j=1,min(30,nym)   ! scalar blob next to the lower wall (grid-index based)
-       do i=1,nx
-        dens(i,j,k)=1.0
-       end do
+!     scalar blob next to the lower wall at the outflow end, in physical
+!     coordinates: z >= 0.97677*zlen and y <= 0.1171875*ylen. On the
+!     grid of the repository's bou.in (256^3, istr3=6, str3=16) this is
+!     exactly the original index range k>=241, j<=30.
+      if(zm(min(kc,nzm)).ge.0.97677d0*zlen) then
+      do j=1,nym
+       if(ym(j).le.0.1171875d0*ylen) then
+        do i=1,nx
+         dens(i,j,k)=1.0
+        end do
+       end if
       end do
       end if
       end do

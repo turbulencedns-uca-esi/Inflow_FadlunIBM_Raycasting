@@ -103,7 +103,7 @@
 !$OMP  PRIVATE(jc,ic)
       do jc=1,nym
        do ic=1,nxm
-        vz(ic,jc,kc) = vz(ic,jc,kc) + dqb3n(ic,jc)
+        vz(ic,jc,nz) = vz(ic,jc,nz) + dqb3n(ic,jc)
        enddo
       enddo
 !$OMP  END PARALLEL DO
