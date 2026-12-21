@@ -4,7 +4,7 @@
       module param
         implicit none
 !==========================================================			
-!       read from input file bou.in
+!       read from input.nml (or bou.in), see ReadInputFile
 !==========================================================
         integer   :: nx, ny, nz
         integer   :: nxmh
@@ -79,7 +79,7 @@
         real :: al,ga,ro
         real :: beta, betasc
         real :: temb   ! scalar value imposed in the IBM body
-!       optional bou.in entries (see ReadInputFile):
+!       also from the input file (see ReadInputFile):
         real :: fconv     ! buoyancy: +fconv*dens in the vy equation
         integer :: iage   ! 1: solve the age of air (dage)
         integer :: istat  ! 1: accumulate 3D statistics after tsta

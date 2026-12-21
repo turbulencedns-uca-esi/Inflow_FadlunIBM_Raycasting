@@ -1,6 +1,6 @@
 # Audit: Inflow_FadlunIBM_Raycasting
 
-Audited commit `50ae0c0`. The high-, medium- and low-severity items are now fixed, a DCT pressure solve is added for uniform y, and age of air, buoyancy and 3D statistics are added. See [Fixes applied](#fixes-applied), [Medium fixes](#medium-fixes-second-pass), [IBM memory](#ibm-memory-third-pass), [Low items](#low-items-fourth-pass) and [Age of air, buoyancy and statistics](#age-of-air-buoyancy-and-statistics-fifth-pass) at the end.
+Audited commit `50ae0c0`. The high-, medium- and low-severity items are now fixed, a DCT pressure solve is added for uniform y, and age of air, buoyancy and 3D statistics are added. See [Fixes applied](#fixes-applied), [Medium fixes](#medium-fixes-second-pass), [IBM memory](#ibm-memory-third-pass), [Low items](#low-items-fourth-pass), [Age of air, buoyancy and statistics](#age-of-air-buoyancy-and-statistics-fifth-pass) and [Namelist input](#namelist-input-sixth-pass) at the end. Input now comes from `input.nml`.
 
 **Code layout.** x is periodic. y is wall-bounded (stretchable). z is the streamwise inflow/outflow direction, decomposed into MPI slabs. The pressure solve uses:
 - FFT in x,
@@ -303,6 +303,21 @@ All runs use `-O0 -fcheck=all` and are bounds-clean.
 | Movie output and repository Makefile | `aa_*.h5` frames are written; `make -j8` builds |
 
 The same restart test showed that the statistics were also sampled at the first step of every run, so a restarted run gained one extra sample. Sampling now happens only every `tout`. `h31/h32/h33_me` and the zero-gradient condition on the body were not checked against an independent reference.
+
+
+## Namelist input (sixth pass)
+
+The run parameters are now read from `input.nml`, a Fortran namelist, in place of `bou.in`. Entries are named and can come in any order, so a value can no longer end up in the wrong variable because a line is out of place. Any entry left out keeps its default. A misspelt name, or a missing grid size, length, `reynolds` or `dt`, stops the run with a message. The groups and entries are listed in README.md, and `input.nml` in the repository is the example; it replaces `bou.in`.
+
+If there is no `input.nml`, the old `bou.in` layout is still read. Either way rank 0 writes the values used to `input_used.nml`; renaming that file to `input.nml` converts an old case. The user-facing names are clearer than the internal ones (`reynolds` for `ren`, `istr_y`/`str_y` for `istr`/`strr`, `noslip_lower` for `inslws`, `staread` for `starea`). The unused `nwrit` and `infig` are no longer inputs.
+
+### Verification of the sixth pass
+
+- **Old bou.in:** it is read as before, and the results are bit-identical to the previous code, here with buoyancy and age on.
+- **Conversion:** the `input_used.nml` written from that run, renamed to `input.nml` (with no bou.in present), gives bit-identical restart files, age and outflow state included.
+- **Example file:** the repository `input.nml` parses and runs, on a reduced grid.
+- **Minimal file:** an `input.nml` with only the required entries and the STL name runs.
+- **Errors:** a misspelt entry, a missing `&grid`, a missing `reynolds`, or no input file at all each stop the run with their message.
 
 ### Still open
 

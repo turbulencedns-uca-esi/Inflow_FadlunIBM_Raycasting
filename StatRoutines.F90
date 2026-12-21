@@ -4,7 +4,7 @@
 !    CONTAINS: subroutines InitStats, UpdateStats,        !
 !     WriteStats, WriteLiveMonitor                        !
 !                                                         !
-!    PURPOSE: 3D time statistics (istat=1 in bou.in) and  !
+!    PURPOSE: 3D time statistics (istat=1) and the        !
 !     the volume monitors nusse.out and rms_vel.out       !
 !                                                         !
 !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!

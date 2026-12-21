@@ -1,0 +1,56 @@
+! Run parameters (Fortran namelist). Groups and entries may come in any
+! order, "!" starts a comment, and entries left out keep their defaults
+! (see ReadInputFile.F90 and README.md).
+
+&grid
+  nxm = 256, nym = 256, nzm = 256     ! cells in x (periodic), y (walls), z (inflow->outflow)
+  xlen = 12.0, ylen = 15.0, zlen = 25.0
+  istr_y = 0,  str_y = 24.0           ! y stretching (0: uniform)
+  istr_z = 6,  str_z = 16.0           ! z stretching
+/
+
+&timestep
+  dt = 1.0e-6                         ! initial (idtv=1) or fixed (idtv=0) time step
+  idtv = 1                            ! 1: variable dt from cflmax, 0: fixed dt
+  dtmax = 0.001, cflmax = 0.6         ! limits for variable dt
+  cfllim = 1.0                        ! stop if the CFL exceeds this with fixed dt
+  ntst = 10, tmax = 0.01              ! stop after ntst steps or at time tmax ...
+  walltimemax = 1000                  ! ... or after this many seconds
+  tout = 1.0e-4                       ! log, monitor and statistics interval
+  resid = 1.0e-2                      ! stop if the divergence exceeds this
+/
+
+&physics
+  reynolds = 10.0, prandtl = 1.0
+  fconv = 0.0                         ! buoyancy: +fconv*dens in the vy equation
+  vzin = 1.0                          ! inflow velocity
+  cou = 0.4                           ! wave speed of the radiative outflow condition
+/
+
+&walls
+  noslip_lower = 0, noslip_upper = 0  ! 1: no-slip, 0: free-slip
+  vx_lower = 0.0, vx_upper = 0.0      ! wall velocities
+  vz_lower = 0.0, vz_upper = 0.0
+/
+
+&scalars
+  temb = 0.0                          ! temperature (dens) imposed on the IBM body
+  iage = 0                            ! 1: solve the age of air
+/
+
+&geometry
+  iray = 1                            ! 1: ray-cast the STL, 0: read ray.data, -1: analytic body
+  stlfile = 'WCrf.stl'
+/
+
+&run
+  nread = 0                           ! 0: new run, 1: restart from continua_*.h5
+  ireset = 0                          ! 1: overwrite the log files, 0: append
+/
+
+&output
+  imovie = 1, tframe = 0.005          ! 3D frames in movie/ every tframe
+  istat = 0                           ! 1: 3D statistics after tsta
+  tsta = 101.0
+  staread = 0                         ! 1: continue the statistics of the previous run
+/

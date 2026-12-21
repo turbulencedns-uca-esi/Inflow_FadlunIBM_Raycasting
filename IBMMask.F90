@@ -194,7 +194,7 @@
 !==============================================================================
 !     Read ray.data, keeping only the points of this rank's slab. The
 !     header must match the current grid and domain; if the STL named in
-!     bou.in exists, it must also match the one ray.data was made from.
+!     input file exists, it must also match the one ray.data was made from.
 
       subroutine ReadRayData
       use mpih
@@ -251,7 +251,7 @@
         write(*,*) 'ray.data was made for another grid or domain:'
         write(*,*) '  ray.data: n =',rnx,rny,rnz,' istr =',ristr,ristr3
         write(*,*) '            L =',rxl,ryl,rzl,' str  =',rstr,rstr3
-        write(*,*) '  bou.in  : n =',nx,ny,nz,' istr =',istr,istr3
+        write(*,*) '  input   : n =',nx,ny,nz,' istr =',istr,istr3
         write(*,*) '            L =',xlen,ylen,zlen,' str  =',strr,str3
         write(*,*) 'Set IRAY=1 to ray-cast again.'
        end if
@@ -263,7 +263,7 @@
        if(nbfx.ne.rnb.or.abs(stlsum-rsum).gt.1.0d-10*max(1.0d0,abs(rsum))) then
         if(ismaster) then
          write(*,*) 'ray.data was made from a different STL: ', &
-                    trim(rstl),' (',rnb,' triangles), but bou.in names ', &
+                    trim(rstl),' (',rnb,' triangles), but the input names ', &
                     trim(stlfx),' (',nbfx,' triangles)'
          write(*,*) 'Set IRAY=1 to ray-cast again.'
         end if
