@@ -170,22 +170,80 @@
       module ibm_param
         use param
         implicit none
-        integer :: npunt,npunr,npunz,mpun,npund
+        integer :: npunt,npunr,npunz,npund
         integer :: nbfx,mpugeo
         integer :: niix, nifx, njix, njfx, nkix, nkfx
-        parameter (mpun=2084352)
         parameter (mpugeo=45000)
         real,allocatable,dimension(:,:,:) :: forclo
         real,dimension(mpugeo,9) :: xyzbfx
         real,dimension(mpugeo,3) :: barfx, nxyzfx
         real,dimension(mpugeo) :: areafx
-        real, dimension(4,mpun) :: vbfx, vbifx
         real, allocatable, dimension(:,:) :: plth1, plth2
         real, allocatable, dimension(:,:) :: kpllo,kplup
-        integer,dimension(4,mpun,3) :: indgeo, indgeoe, indgeoee
+!       IBM point lists of this rank's slab, component l=1..4:
+!       forcing points indgeo(l,n,:), their interpolation neighbours
+!       indgeoe(l,n,:) and weights distb(l,n), n=1..npunfx(l);
+!       inside points indgeoee(l,n,:), n=1..npunifx(l).
+!       They grow as points are added (ibm_reserve) and are trimmed to
+!       the final counts once the setup is done (ibm_trim).
+        integer,allocatable,dimension(:,:,:) :: indgeo, indgeoe, indgeoee
+        real,allocatable,dimension(:,:) :: distb
         integer,dimension(4) :: npunifx,npunfx
-        real,dimension(4,mpun) :: distb
-        integer, dimension(4,mpun):: ntribfx
+        integer :: capf=0, capi=0
+
+      contains
+
+!       make room for nf forcing points and ni inside points per component
+        subroutine ibm_reserve(nf,ni)
+        integer, intent(in) :: nf,ni
+        integer :: newc
+        integer, allocatable :: ti(:,:,:)
+        real, allocatable :: tr(:,:)
+        if(nf.gt.capf) then
+         newc = max(nf,2*capf,1024)
+         allocate(ti(4,newc,3)); ti = 0
+         if(capf.gt.0) ti(:,1:capf,:) = indgeo(:,1:capf,:)
+         call move_alloc(ti,indgeo)
+         allocate(ti(4,newc,3)); ti = 0
+         if(capf.gt.0) ti(:,1:capf,:) = indgeoe(:,1:capf,:)
+         call move_alloc(ti,indgeoe)
+         allocate(tr(4,newc)); tr = 0.0d0
+         if(capf.gt.0) tr(:,1:capf) = distb(:,1:capf)
+         call move_alloc(tr,distb)
+         capf = newc
+        end if
+        if(ni.gt.capi) then
+         newc = max(ni,2*capi,1024)
+         allocate(ti(4,newc,3)); ti = 0
+         if(capi.gt.0) ti(:,1:capi,:) = indgeoee(:,1:capi,:)
+         call move_alloc(ti,indgeoee)
+         capi = newc
+        end if
+        end subroutine ibm_reserve
+
+!       shrink the lists to the final counts (at least 1 entry)
+        subroutine ibm_trim
+        integer :: nf,ni
+        integer, allocatable :: ti(:,:,:)
+        real, allocatable :: tr(:,:)
+        call ibm_reserve(1,1)
+        nf = max(maxval(npunfx),1)
+        ni = max(maxval(npunifx),1)
+        if(nf.lt.capf) then
+         allocate(ti(4,nf,3)); ti = indgeo(:,1:nf,:)
+         call move_alloc(ti,indgeo)
+         allocate(ti(4,nf,3)); ti = indgeoe(:,1:nf,:)
+         call move_alloc(ti,indgeoe)
+         allocate(tr(4,nf)); tr = distb(:,1:nf)
+         call move_alloc(tr,distb)
+         capf = nf
+        end if
+        if(ni.lt.capi) then
+         allocate(ti(4,ni,3)); ti = indgeoee(:,1:ni,:)
+         call move_alloc(ti,indgeoee)
+         capi = ni
+        end if
+        end subroutine ibm_trim
 
       end module ibm_param
 !====================================================

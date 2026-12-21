@@ -1,6 +1,6 @@
 # Audit: Inflow_FadlunIBM_Raycasting
 
-Audited commit `50ae0c0`. The high- and medium-severity bugs are now fixed, and a DCT pressure solve is added for uniform y. See [Fixes applied](#fixes-applied) and [Medium fixes](#medium-fixes-second-pass) at the end.
+Audited commit `50ae0c0`. The high- and medium-severity bugs are now fixed, and a DCT pressure solve is added for uniform y. See [Fixes applied](#fixes-applied), [Medium fixes](#medium-fixes-second-pass) and [IBM memory](#ibm-memory-third-pass) at the end.
 
 **Code layout.** x is periodic. y is wall-bounded (stretchable). z is the streamwise inflow/outflow direction, decomposed into MPI slabs. The pressure solve uses:
 - FFT in x,
@@ -176,8 +176,40 @@ All builds use `-O0` with gfortran/OpenMPI/HDF5. The MPI-only build adds `-fchec
   - A6 and A8 have no direct test beyond the STL case running and staying rank-independent. No STL here touches x=0 or has grid-aligned edges.
   - C6 and C7 were not exercised (no movie output in these runs).
 
+
+## IBM memory (third pass)
+
+**What changed.**
+- The IBM point lists (`indgeo`, `indgeoe`, `indgeoee`, `distb`) are allocatable.
+  - They grow as points are added (`ibm_reserve`, doubling) and are trimmed to the final counts after setup (`ibm_trim`).
+  - The hard limit `mpun` = 2,084,352 points is gone.
+- `vbfx`, `vbifx` and `ntribfx` were written during setup but never read, so they are deleted.
+- `ibgrid3d` builds only the calling rank's slab (`kstart..kend`).
+  - Its tag array covers that slab plus one ghost plane, instead of four whole-domain integer arrays (one of them fed only commented-out code).
+  - The per-point `int3d` work, which loops over all triangles, is now split across ranks instead of repeated on each.
+  - The per-column ray casting in `tag3d` is still done for every (i,j) column on every rank.
+- `ray.data` is written rank by rank in k order (`WriteRayData`), so the file is identical to the old whole-domain one.
+- Reading `ray.data` (`ReadRayData`, `IRAY=0`) keeps only the local points.
+- `ReportIBMCounts` prints the whole-domain counts and the largest per-rank list.
+
+**Checks.**
+- The STL case (32×32×64, 100 steps) is bit-identical to the previous code on 1 and on 3 ranks.
+- `ray.data` written on 3 ranks is byte-identical to the one the previous code wrote on 1 rank.
+- Reading it back on 2 ranks (`IRAY=0`) gives bit-identical fields.
+
+**Effect, measured at 96×96×192 (`-O2`, setup plus one step, peak per rank):**
+
+| ranks | VmPeak before | VmPeak after | VmHWM (resident) before | VmHWM after |
+|---|---|---|---|---|
+| 1 | 1022 MB | 520 MB | 341 MB | 338 MB |
+| 4 | 810 MB | 326 MB | 114 MB | 111 MB |
+
+The roughly 500 MB that goes away is virtual memory: the old static arrays were mostly never touched, so they cost address space rather than RAM. The earlier "about 600 MB per rank" in this report should be read that way. It matters where a scheduler or `ulimit -v` limits virtual memory.
+
+Resident memory drops only when the body is large. Before, every rank held the whole-domain point lists, about 250 bytes per point index across all the old arrays. Now each rank holds only its own slab's points. For a body with a million IBM points on 16 ranks, that is roughly 250 MB per rank before and 16 MB after. The test body has about 6,000 points per component, so the difference is invisible here. Setup time is also unchanged on this small STL (2.8 s on 1 rank, 1.8 s on 4).
+
 ### Still open
 
 - The low items, except the `PerTridiagSolve` index (fixed).
-- The static IBM arrays (about 600 MB per rank) and the full-domain ray casting on every rank.
+- The per-column ray casting in `tag3d` still runs over the whole x-y plane on every rank (it could skip triangles above the slab, or bin them).
 - Speed items 3–5 (buffers reused across transposes, IBM setup, `dgttrf` in every z solve).

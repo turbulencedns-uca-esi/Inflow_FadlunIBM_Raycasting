@@ -8,195 +8,106 @@
 !                                                         !
 !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
 
-          subroutine ibgrid3d (istl,ni,nj,nk,th,rr,zz &
-                               ,mpugeo,nb,xyzb,nxyz,bar,area  &
-                               ,mpun,mpuni,nins,nintf,indgeoi &
-                               ,indgeoe,indgeoee,distb,omega,vel,cen &
-                               ,vb,vbi,ntrib &
-                               ,nii,nif,nji,njf,nki,nkf)
-
+          subroutine ibgrid3d (ni,nj,nk,th,rr,zz,mpugeo,nb,xyzb,nxyz,kfirst,klast)
+!
+!         Tags the grid of each component against the STL and builds the
+!         IBM point lists for cells k=kfirst..klast only (the caller's
+!         slab). The tag arrays cover that range plus one ghost plane on
+!         each side. Points are appended to the ibm_param lists, which
+!         grow as needed; the order is the same as a whole-domain pass
+!         restricted to these planes (k, then j, then i).
+!
+          use ibm_param, only: indgeo,indgeoe,indgeoee,distb, &
+                               npunfx,npunifx,ibm_reserve
           implicit none
-          integer ni,nj,nk,nb,mpun,mpuni,mpugeo,indgeoi(4,mpuni,3)     
-          integer nins(4),indgeoe(4,mpun,3),indgeoee(4,mpun,3),nintf(4)
-          integer ntrib(4,mpun),nii,nif,nji,njf,nki,nkf,niff,njff,nkff,ica
+          integer ni,nj,nk,nb,mpugeo,kfirst,klast
           real th(ni),rr(nj),zz(nk),xyzb(mpugeo,9),nxyz(mpugeo,3)
-          real bar(mpugeo,3),area(mpugeo),distb(4,mpun),vb(4,mpun),vbi(4,mpuni)
-          real omega(3),vel(3),cen(3)
-          real,    dimension(:,:  ), allocatable :: xp,yp!,zp
+          real,    dimension(:,:  ), allocatable :: xp,yp
           real,    dimension(:    ), allocatable :: zp
-          real,    dimension(:    ), allocatable :: coefang
-          real,    dimension(:,:  ), allocatable :: probe,deltav
-          integer, dimension(:,:  ), allocatable :: iposbar,iposprobe
-          integer, dimension(:,:,:), allocatable :: ibpoint,ibcell1,ibcell2,ibcell3,ibniente
-          character(50) string
-          integer nx,ny,nz,isclive3d,isclive3dp,istl,mins,minter,idummy
-          integer i,j,k,l,loop,iloop,itmp,ie,je,ke,ntrp
-          real degr,fx,fy,fz,anp,tras,delta,wp
-          real vx,vy,vz
-          real xm,ym,zm,vtrz
-          real csi,xni,eta,fn1,fn2,fn3,fn4,fn5,fn6,fn7,fn8
-          real pig,erre,theta
-          integer ip,jp,kp,ibsum,ibv1,ibv2,ibv3,ibv4,ibv5,ibv6,nzmin,nzmax
+          integer, dimension(:,:,:), allocatable :: ibpoint
+          integer nx,ny,nz,isclive3d
+          integer i,j,k,loop,itmp,ie,je,ke,ntrp,n,k1,k2,kl,ku
+          real wp,xm,ym,zm
 
-!...tag cell centers and vertices
-!
-          pig=2.*asin(1.)
-          nins=0
-          nintf=0
-!
+          npunifx=0
+          npunfx=0
+
           do loop=1,4
            write(*,*)'Loop: ',loop
-            if (loop.eq.1) then
-             nz=nk-1
-             ny=nj-1
-             nx=ni-1  !RV
-             niff = ni-1 !marcoooo
-             njff = nj-1
-             nkff = nk-1
-             allocate(ibcell1(nx,ny,nz),ibpoint(nx,ny,nz),xp(nx,ny),yp(nx,ny),zp(nz))
-             do k=1,nz
-              zp(k)=0.5*(zz(k)+zz(k+1))
-             enddo
+!          loop 1: vx (xc,ym,zm); 2: vy (xm,yc,zm); 3: vz (xm,ym,zz);
+!          4: scalar (xm,ym,zm)
+           nx=ni-1
+           ny=nj-1
+           nz=nk-1
+           if (loop.eq.2) ny=nj
+           if (loop.eq.3) nz=nk
+           allocate(xp(nx,ny),yp(nx,ny),zp(nz))
+           if (loop.eq.3) then
+            zp=zz
+           else
+            do k=1,nz
+             zp(k)=0.5*(zz(k)+zz(k+1))
+            enddo
+           endif
+           do j=1,ny
+            do i=1,nx
+             if (loop.eq.1) then
+              xp(i,j)=th(i)
+             else
+              xp(i,j)=0.5*(th(i)+th(i+1))
+             endif
+             if (loop.eq.2) then
+              yp(i,j)=rr(j)
+             else
+              yp(i,j)=0.5*(rr(j)+rr(j+1))
+             endif
+            enddo
+           enddo
+
+           k1=max(1,kfirst)
+           k2=min(nz,klast)
+           if (k1.le.k2) then
+            kl=max(1,k1-1)
+            ku=min(nz,k2+1)
+            allocate(ibpoint(nx,ny,kl:ku))
+            ibpoint=1
+
+            call tag3d(xp,yp,zp,nx,ny,nz,mpugeo,nb,xyzb,ibpoint,1,nx,1,ny,kl,ku)
+
+            do k=k1,k2
              do j=1,ny
               do i=1,nx
-               xp(i,j)=(th(i))
-               yp(i,j)=0.5*(rr(j)+rr(j+1))
+               itmp = isclive3d(i,j,k,nx,ny,nz,kl,ku,ibpoint)
+               if (itmp.eq. 0) then
+                n = npunfx(loop) + 1
+                call ibm_reserve(n,0)
+                call int3d(i,j,k,nx,ny,nz,kl,ku,xp,yp,zp,mpugeo,nb,xyzb,nxyz,ibpoint,ie,je,ke,wp,xm,ym,zm,ntrp)
+                npunfx(loop) = n
+                indgeo (loop,n,1)=i
+                indgeo (loop,n,2)=j
+                indgeo (loop,n,3)=k
+                indgeoe(loop,n,1)=ie
+                indgeoe(loop,n,2)=je
+                indgeoe(loop,n,3)=ke
+                distb(loop,n)=wp
+               end if
+               if (itmp.eq.-1) then
+                n = npunifx(loop) + 1
+                call ibm_reserve(0,n)
+                npunifx(loop) = n
+                indgeoee(loop,n,1)=i
+                indgeoee(loop,n,2)=j
+                indgeoee(loop,n,3)=k
+               end if
               enddo
              enddo
+            enddo
+            deallocate(ibpoint)
+           endif
 
-            elseif (loop.eq.2) then
+           deallocate(xp,yp,zp)
+          enddo   ! loop over components
 
-             nz=nk-1
-             ny=nj
-             nx=ni-1
-             niff = ni-1
-             njff = nj
-             nkff = nk-1
-             allocate(ibcell2(nx,ny,nz),ibpoint(nx,ny,nz),xp(nx,ny),yp(nx,ny),zp(nz))
-             do k=1,nz
-              zp(k)=0.5*(zz(k)+zz(k+1))
-             enddo
-             do j=1,ny
-              do i=1,nx
-               xp(i,j)=(0.5*(th(i)+th(i+1)))
-               yp(i,j)=(rr(j))
-              enddo
-             enddo
-
-             elseif (loop.eq.3) then
-
-              nz=nk
-              ny=nj-1
-              nx=ni-1
-              niff = ni-1
-              njff = nj-1
-              nkff = nk
-              allocate(ibcell3(nx,ny,nz),ibpoint(nx,ny,nz),xp(nx,ny),yp(nx,ny),zp(nz))
-              zp=zz
-              do j=1,ny
-               do i=1,nx
-                xp(i,j)= (0.5*(th(i)+th(i+1)))
-                yp(i,j)=(0.5*(rr(j)+rr(j+1)))
-               enddo
-              enddo
-
-             elseif (loop.eq.4) then
-
-              nz=nk-1
-              ny=nj-1
-              nx=ni-1
-              niff = ni-1
-              njff = nj-1
-              nkff = nk-1
-              allocate(ibpoint(nx,ny,nz),xp(nx,ny),yp(nx,ny),zp(nz))
-              do k=1,nz
-               zp(k)=0.5*(zz(k)+zz(k+1))
-              enddo
-              do j=1,ny
-               do i=1,nx
-                xp(i,j)= (0.5*(th(i)+th(i+1)))
-                yp(i,j)=(0.5*(rr(j)+rr(j+1)))
-               enddo
-              enddo
-
-             endif   ! Loop if
-!
-          nzmin=nki
-          nzmax=nkff
-
-          ibpoint=1
-
-          call tag3d(xp,yp,zp,nx,ny,nz,mpugeo,nb,xyzb,ibpoint,nii,niff,nji,njff,nki,nkff)
-
-          if(loop.eq.1) ibcell1=ibpoint
-          if(loop.eq.2) ibcell2=ibpoint
-          if(loop.eq.3) ibcell3=ibpoint
- 
-          do k=nki,nkff
-             do j=nji,njff
-                do i=nii,niff
-                   itmp = isclive3d(i,j,k,nx,ny,nz,ibpoint)
-                   if (itmp.eq. 0) then
-                      nintf(loop) = nintf(loop) + 1
-                      if (nintf(loop).gt.mpun) then
-                         write(*,*) 'ibgrid3d: too many forcing points', &
-                                    ' for component ',loop,'; increase mpun'
-                         stop
-                      endif
-                      call int3d(i,j,k,nx,ny,nz,xp,yp,zp,mpugeo,nb,xyzb,nxyz,ibpoint,ie,je,ke,wp,xm,ym,zm,ntrp)
- 
-                      if (loop.eq.4)then
-                         ip = i+1
-                         jp = j+1
-                         kp = k+1
-
-                         if (i.eq.nx) ip = 1
-
-                         ibv1  = ibcell1 (i ,j ,k )
-                         ibv2  = ibcell1 (ip,j ,k )
-                         ibv3  = ibcell2 (i ,j ,k )
-                         ibv4  = ibcell2 (i ,jp,k )
-                         ibv5  = ibcell3 (i ,j ,k )
-                         ibv6  = ibcell3 (i ,j ,kp)
-                         ibsum = ibv1+ibv2+ibv3+ibv4+ibv5+ibv6
-!                         if(ibsum.eq.6)then
-!                            nintf(loop) = nintf(loop) - 1   !
-!                            ntrib(loop,nintf(loop))=0
-!                            goto 729
-!                         endif
-                      endif
- 
-                      indgeoe (loop,nintf(loop),1)=i
-                      indgeoe (loop,nintf(loop),2)=j
-                      indgeoe (loop,nintf(loop),3)=k
-                      indgeoee(loop,nintf(loop),1)=ie
-                      indgeoee(loop,nintf(loop),2)=je
-                      indgeoee(loop,nintf(loop),3)=ke
-                      distb(loop,nintf(loop))=wp
-                      ntrib(loop,nintf(loop))=ntrp
-                      vb(loop,nintf(loop))=0.0
-                   end if
- 
-                   if (itmp.eq.-1) then
-                      nins(loop) = nins(loop) + 1
-                      if (nins(loop).gt.mpuni) then
-                         write(*,*) 'ibgrid3d: too many inside points', &
-                                    ' for component ',loop,'; increase mpun'
-                         stop
-                      endif
-                      indgeoi(loop,nins(loop),1)=i
-                      indgeoi(loop,nins(loop),2)=j
-                      indgeoi(loop,nins(loop),3)=k
-                      vbi(loop,nins(loop))=0.0
-                   end if
-                enddo
-             enddo
-          enddo
-
-          deallocate(ibpoint,xp,yp,zp)
-          enddo   ! Loop=1,2,3,4 end
-
-          deallocate(ibcell1,ibcell2,ibcell3)
           return
           end subroutine ibgrid3d
 !...................................................................................
@@ -333,10 +244,10 @@
           end subroutine segtriint
 !...................................................................................
 !***********************************************************************************
-          integer function isclive3d(i,j,k,ni,nj,nk,ibcc)
+          integer function isclive3d(i,j,k,ni,nj,nk,kl,ku,ibcc)
 
           implicit none
-          integer i,j,k,ni,nj,nk,ibcc(ni,nj,nk)
+          integer i,j,k,ni,nj,nk,kl,ku,ibcc(ni,nj,kl:ku)
           integer ibv0,ibv1,ibv2,ibv3,ibv4,ibv5,ibv6,ibsum
           integer im,ip,jm,jp,km,kp
 
@@ -383,7 +294,7 @@
           end function isclive3d
 !...................................................................................
 !***********************************************************************************
-          subroutine int3d(i,j,k,nx,ny,nz,xp,yp,zp,mpugeo,nb,xyzb,nxyz,ibcc,ie,je,ke,wp,xm,ym,zm,ntrp)
+          subroutine int3d(i,j,k,nx,ny,nz,kl,ku,xp,yp,zp,mpugeo,nb,xyzb,nxyz,ibcc,ie,je,ke,wp,xm,ym,zm,ntrp)
 
           implicit none
           integer i,j,k,nx,ny,nz,nb,id,n,mpugeo,ntr1,ntr2,ntr3,ntrp
@@ -397,7 +308,8 @@
           real dist1,dist2p,dist2m,distmp,distmt,distpt
           integer iflag,jflag,kflag,iflagt,nsh,ish
           real period,xc0
-          integer ibcc(nx,ny,nz),ibv0,ibv1,ibv2,ibv3,ibv4,ibv5,ibv6,ibsum
+          integer kl,ku
+          integer ibcc(nx,ny,kl:ku),ibv0,ibv1,ibv2,ibv3,ibv4,ibv5,ibv6,ibsum
           real xa,ya,za,xb,yb,zb,xc,yc,zc
           real minxaxbxc,minyaybyc,minzazbzc
           real maxxaxbxc,maxyaybyc,maxzazbzc
@@ -660,7 +572,8 @@
 
           implicit none
           integer nb,ni,nj,nk,iflag,icross,ncross,i1,i2,isave,n,nins,next,mpugeo,found
-          integer ibs(ni,nj,nk),i,j,k,nii,nif,nji,njf,nki,nkf,ica
+          integer nii,nif,nji,njf,nki,nkf
+          integer ibs(ni,nj,nki:nkf),i,j,k,ica
           real xyzb(mpugeo,9),x(ni,nj),y(ni,nj),z(nk)
           integer, parameter :: mcross=1000
           real xcc,ycc,zcc,xm,ym,zm,zcross(mcross),zcrosso(mcross),ztmin

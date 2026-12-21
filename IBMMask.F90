@@ -1,7 +1,8 @@
 !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
 !                                                         !
 !    FILE: IBMMask.F90                                    !
-!    CONTAINS: subroutines SetupIBMMask, TriMaskSolve     !
+!    CONTAINS: SetupIBMMask, TriMaskSolve, WriteRayData,  !
+!     ReadRayData, ReportIBMCounts                        !
 !                                                         !
 !    PURPOSE: Support for imposing the IBM values exactly !
 !     in the factored implicit solves. SetupIBMMask marks !
@@ -117,3 +118,138 @@
 
       return
       end subroutine TriMaskSolve
+
+!==============================================================================
+!     ray.data holds the whole-domain IBM point lists, per component
+!     l=1..4: a record (inside count, forcing count), then for each
+!     forcing point and m=1..3 the records indgeo, indgeoe, distb, then
+!     for each inside point and m=1..3 the record indgeoee.
+!     Each rank holds only its slab's points, in k order, so the ranks
+!     append their parts in turn and the file is the same as one written
+!     from a whole-domain list.
+
+      subroutine WriteRayData
+      use mpih
+      use ibm_param
+      implicit none
+      integer :: l,n,m,r,totf,toti
+
+      do l=1,4
+       call MPI_ALLREDUCE(npunfx(l),totf,1,MPI_INTEGER,MPI_SUM, &
+                          MPI_COMM_WORLD,ierr)
+       call MPI_ALLREDUCE(npunifx(l),toti,1,MPI_INTEGER,MPI_SUM, &
+                          MPI_COMM_WORLD,ierr)
+       if(myid.eq.0) then
+        if(l.eq.1) then
+         open(555,file='ray.data',form='unformatted',status='replace')
+        else
+         open(555,file='ray.data',form='unformatted',status='old', &
+              position='append')
+        end if
+        write(555) toti,totf
+        close(555)
+       end if
+       call MPI_BARRIER(MPI_COMM_WORLD,ierr)
+       do r=0,numtasks-1
+        if(myid.eq.r.and.npunfx(l).gt.0) then
+         open(555,file='ray.data',form='unformatted',status='old', &
+              position='append')
+         do n=1,npunfx(l)
+          do m=1,3
+           write(555) indgeo(l,n,m)
+           write(555) indgeoe(l,n,m)
+           write(555) distb(l,n)
+          enddo
+         enddo
+         close(555)
+        end if
+        call MPI_BARRIER(MPI_COMM_WORLD,ierr)
+       enddo
+       do r=0,numtasks-1
+        if(myid.eq.r.and.npunifx(l).gt.0) then
+         open(555,file='ray.data',form='unformatted',status='old', &
+              position='append')
+         do n=1,npunifx(l)
+          do m=1,3
+           write(555) indgeoee(l,n,m)
+          enddo
+         enddo
+         close(555)
+        end if
+        call MPI_BARRIER(MPI_COMM_WORLD,ierr)
+       enddo
+      enddo
+
+      end subroutine WriteRayData
+
+!==============================================================================
+!     Read ray.data, keeping only the points of this rank's slab
+
+      subroutine ReadRayData
+      use mpih
+      use ibm_param
+      use mpi_param, only: kstart,kend
+      implicit none
+      integer :: l,n,m,totf,toti,a(3),b(3)
+      real :: d
+
+      npunfx = 0
+      npunifx = 0
+      open(555,file='ray.data',form='unformatted',status='old')
+      do l=1,4
+       read(555) toti,totf
+       do n=1,totf
+        do m=1,3
+         read(555) a(m)
+         read(555) b(m)
+         read(555) d
+        enddo
+        if(a(3).ge.kstart.and.a(3).le.kend) then
+         npunfx(l) = npunfx(l)+1
+         call ibm_reserve(npunfx(l),0)
+         indgeo(l,npunfx(l),:) = a
+         indgeoe(l,npunfx(l),:) = b
+         distb(l,npunfx(l)) = d
+        end if
+       enddo
+       do n=1,toti
+        do m=1,3
+         read(555) a(m)
+        enddo
+        if(a(3).ge.kstart.and.a(3).le.kend) then
+         npunifx(l) = npunifx(l)+1
+         call ibm_reserve(0,npunifx(l))
+         indgeoee(l,npunifx(l),:) = a
+        end if
+       enddo
+      enddo
+      close(555)
+
+      end subroutine ReadRayData
+
+!==============================================================================
+!     Print the whole-domain point counts and the largest per-rank list
+
+      subroutine ReportIBMCounts
+      use mpih
+      use param, only: ismaster
+      use ibm_param
+      implicit none
+      integer :: totf(4),toti(4),mxf,mxi
+
+      call MPI_ALLREDUCE(npunfx,totf,4,MPI_INTEGER,MPI_SUM, &
+                         MPI_COMM_WORLD,ierr)
+      call MPI_ALLREDUCE(npunifx,toti,4,MPI_INTEGER,MPI_SUM, &
+                         MPI_COMM_WORLD,ierr)
+      call MPI_ALLREDUCE(maxval(npunfx),mxf,1,MPI_INTEGER,MPI_MAX, &
+                         MPI_COMM_WORLD,ierr)
+      call MPI_ALLREDUCE(maxval(npunifx),mxi,1,MPI_INTEGER,MPI_MAX, &
+                         MPI_COMM_WORLD,ierr)
+      if(ismaster) then
+       write(6,'(a,4i10)') ' IBM forcing points (vx,vy,vz,dens):',totf
+       write(6,'(a,4i10)') ' IBM inside points  (vx,vy,vz,dens):',toti
+       write(6,'(a,2i10)') ' largest per-rank list (forcing,inside):', &
+                           mxf,mxi
+      end if
+
+      end subroutine ReportIBMCounts

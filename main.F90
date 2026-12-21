@@ -77,100 +77,39 @@
       time=0.d0
 
 
-!     IBM Object is a simple analytic function
+!     IBM point lists. Each rank builds or keeps only the points of its
+!     own slab (kstart..kend); the lists grow as needed.
 
       if(iray.eq.-1) then 
 
+!        IBM Object is a simple analytic function
          call DefineIBMObject
 
       else if(iray.eq.0) then
 
-!      Read Raycasted data from ray.data
-
+!        Read Raycasted data from ray.data
          if(ismaster) write(*,*) 'Read the Tag....'
-         open(555,file='ray.data',form='unformatted')
-         do i=1,4
-            write(*,*)'Loop ',i
-            read(555)npunifx(i),npunfx(i)
-            do n=1,npunfx(i)
-               do m=1,3
-                  read(555)indgeo(i,n,m)
-                  read(555)indgeoe(i,n,m)
-                  read(555)distb(i,n)
-               enddo
-            enddo
-            do n=1,npunifx(i)
-               do m=1,3
-                  read(555)indgeoee(i,n,m)
-               enddo
-            enddo
-         enddo
-         close(555)
+         call ReadRayData
 
-        else 
+      else 
 
 !        Raycast from stl
-
          if (ismaster) write(*,*) 'Read geometry from ',stlfx
 
          call readgeo3ddim(nbfx,stlfx)
          call readgeo3d(mpugeo,xyzbfx,barfx,areafx,nbfx,stlfx)
          call readnormals(mpugeo,nxyzfx,nbfx,stlfx)
 
-         nkix = 1
-         nkfx = nz
-         njix = 1
-         njfx = ny
-         niix = 1
-         nifx = nx
+         call ibgrid3d(nx,ny,nz,xc,yc,zz,mpugeo,nbfx,xyzbfx,nxyzfx, &
+                       kstart,kend)
 
-        call ibgrid3d(0,nx,ny,nz,xc,yc,zz &
-                       ,mpugeo,nbfx,xyzbfx,nxyzfx,barfx,areafx &
-                       ,mpun,mpun,npunifx,npunfx,indgeoee &
-                       ,indgeo,indgeoe,distb,0.0,0.0,0.0 &
-                       ,vbfx,vbifx,ntribfx &
-                       ,niix,nifx,njix,njfx,nkix,nkfx)
-
-         npunt = npunfx(1)+npunifx(1)
-         if(npunt.gt.mpun) then
-          write(6,*) ' MPUN has insufficient dimension, NPUNT = ',npunt
-         end if
-         npunr = npunfx(2)+npunifx(2)
-         if(npunr.gt.mpun) then
-          write(6,*) ' MPUN has insufficient dimension, NPUNR = ',npunr
-         end if
-         npunz = npunfx(3)+npunifx(3)
-         if(npunz.gt.mpun) then
-          write(6,*) ' MPUN has insufficient dimension, NPUNZ = ',npunz
-         end if
-         write(6,*) ' NPUNT = ',npunfx(1),npunifx(1)
-         write(6,*) ' NPUNR = ',npunfx(2),npunifx(2)
-         write(6,*) ' NPUNZ = ',npunfx(3),npunifx(3)
-
-
-         if(myid.eq.0) then
-         open(555,file='ray.data',form='unformatted')
-         do i=1,4
-            write(555)npunifx(i),npunfx(i)
-            do n=1,npunfx(i)
-               do m=1,3
-                  write(555)indgeo(i,n,m)
-                  write(555)indgeoe(i,n,m)
-                  write(555)distb(i,n)
-               enddo
-            enddo
-            do n=1,npunifx(i)
-               do m=1,3
-                  write(555)indgeoee(i,n,m)
-               enddo
-            enddo
-         enddo
-         close(555)
-        end if
+         call WriteRayData
 
       end if
  
       call mpi_clean_ibm
+      call ibm_trim
+      call ReportIBMCounts
 
       vmax = 0.0
 
