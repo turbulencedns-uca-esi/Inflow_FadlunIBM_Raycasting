@@ -1,5 +1,7 @@
 # Inflow_FadlunIBM_Raycasting
 
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25529453.svg)](https://doi.org/10.5281/zenodo.25529453)
+
 Clean version of Inflow/Outflow code with AFiD routine names. Includes raycasting modules for IBM.
 
 There are three velocity components on a Cartesian grid. The code is written in a semiimplicit manner, and paralelized according to the same directives as the Rayleigh-Benard AFiD code (van der Poel et al., C&F 2015).
@@ -58,7 +60,7 @@ See `input.nml` in the repository for a complete example.
 
 This code is released under the MIT License (see `LICENSE`). It derives from AFiD, which is in the public domain.
 
-If you use it, please cite the version you ran. Each GitHub release is archived with its own DOI, and `CITATION.cff` (the "Cite this repository" button on GitHub) gives the citation. Please also cite the method papers:
+If you use it, please cite the version you ran. Each GitHub release is archived on Zenodo with its own DOI; the concept DOI [10.5281/zenodo.25529453](https://doi.org/10.5281/zenodo.25529453) always resolves to the latest version, and `CITATION.cff` (the "Cite this repository" button on GitHub) gives the citation. Please also cite the method papers:
 - E. P. van der Poel, R. Ostilla-Mónico, J. Donners and R. Verzicco, "A pencil distributed finite difference code for strongly turbulent wall-bounded flows", *Computers & Fluids* 116, 10–16 (2015), doi:10.1016/j.compfluid.2015.04.007
 - R. Verzicco and P. Orlandi, "A finite-difference scheme for three-dimensional incompressible flows in cylindrical coordinates", *J. Comput. Phys.* 123, 402–414 (1996), doi:10.1006/jcph.1996.0033
 - E. A. Fadlun, R. Verzicco, P. Orlandi and J. Mohd-Yusof, "Combined immersed-boundary finite-difference methods for three-dimensional complex flow simulations", *J. Comput. Phys.* 161, 35–60 (2000), doi:10.1006/jcph.2000.6484 (immersed boundary method)
