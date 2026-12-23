@@ -26,12 +26,12 @@
       use mpi_param, only: istart,iend,kstart,kend
       implicit none
       integer :: i,j,k
-      real, allocatable, dimension(:,:,:), save :: dpht
-      real, allocatable, dimension(:,:), save :: cp
-      real, allocatable, dimension(:), save :: akx
-      real    :: xr(nxm)
-      complex :: xa(nxmh)
-      real    :: fnorm, b, m, dg
+      real(dp), allocatable, dimension(:,:,:), save :: dpht
+      real(dp), allocatable, dimension(:,:), save :: cp
+      real(dp), allocatable, dimension(:), save :: akx
+      real(dp)    :: xr(nxm)
+      complex(dp) :: xa(nxmh)
+      real(dp)    :: fnorm, b, m, dg
 
       if(.not.allocated(dpht)) then
        allocate(dpht(istart:iend,1:ny,1:nz))
@@ -52,7 +52,7 @@
         end do
         call dfftw_execute_dft_r2c(fwd_plan,xr,xa)
         do i=1,nxmh
-         dctbuf(i,j)=real(xa(i))
+         dctbuf(i,j)=real(xa(i),dp)
          dctbuf(i+nxmh,j)=aimag(xa(i))
         end do
        end do
@@ -70,7 +70,7 @@
 
 !     tridiagonal solves in z, all x-modes of one y-mode together:
 !     amphk*p(k-1) + (acphk - akx - ak2)*p(k) + apphk*p(k+1) = f(k)
-      fnorm = 1.0d0/(dble(nxm)*2.0d0*dble(nym))
+      fnorm = 1.0d0/(real(nxm,dp)*2.0d0*real(nym,dp))
 
       do j=1,nym
        k=1
@@ -116,7 +116,7 @@
        call dfftw_execute_r2r(dct_bck,dctbuf,dctbuf)
        do j=1,nym
         do i=1,nxmh
-         xa(i)=cmplx(dctbuf(i,j),dctbuf(i+nxmh,j))
+         xa(i)=cmplx(dctbuf(i,j),dctbuf(i+nxmh,j),dp)
         end do
         call dfftw_execute_dft_c2r(bck_plan,xa,xr)
         do i=1,nxm

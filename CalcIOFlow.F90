@@ -17,10 +17,10 @@
       use ibm_param
       implicit none
       integer i,j
-      real dvxx2, dvyx2, dvzx2,ddnx2,ddax2
-      real area, darea,jwidt
-      real qout2, qoutf, cor,areasub
-      real velin(nx,ny),normf
+      real(dp) :: dvxx2, dvyx2, dvzx2,ddnx2,ddax2
+      real(dp) :: area, darea,jwidt
+      real(dp) :: qout2, qoutf, cor,areasub
+      real(dp) :: velin(nx,ny),normf
 
 !RO    B.C. for x1, x2 velocity and density at the inflow    
 !RO    For time being, velocity =0
@@ -33,12 +33,12 @@
 !RO   Calculate a parabolic profile to come in
 
       velin(:,:)=0.0d0
-      jwidt=0.065
-      normf=4.0/(jwidt*jwidt)
+      jwidt=0.065d0
+      normf=4.0d0/(jwidt*jwidt)
 
 
       do j=1,nym
-       if((ym(j).gt.0.0).and.(ym(j).lt.jwidt)) then
+       if((ym(j).gt.0.0d0).and.(ym(j).lt.jwidt)) then
 !       if((rm(j).gt.-jwidt).and.(rm(j).lt.jwidt)) then
         do i=1,nxm
 !         velin(i,j)=-v3in*(rm(j)-jwidt)*(rm(j))*normf
@@ -71,11 +71,11 @@
         do i=1,nxm
 
 !    radiative b.c. for x1 velocity at the outflow    
-          dvxx2=(qb1n(i,j)-vx(i,j,nzm))*2.*udx3c(nz)
+          dvxx2=(qb1n(i,j)-vx(i,j,nzm))*2.d0*udx3c(nz)
           dqb1n(i,j)=-dt*(ga*dvxx2+ro*dvxx2o(i,j))*cou
 
 !    radiative b.c. for x2 velocity at the outflow    
-          dvyx2=(qb2n(i,j)-vy(i,j,nzm))*2.*udx3c(nz)
+          dvyx2=(qb2n(i,j)-vy(i,j,nzm))*2.d0*udx3c(nz)
           dqb2n(i,j)=-dt*(ga*dvyx2+ro*dvyx2o(i,j))*cou
 
 !    radiative b.c. for x3 velocity at the outflow
@@ -83,7 +83,7 @@
           dqb3n(i,j)=-dt*(ga*dvzx2+ro*dvzx2o(i,j))*cou
 
 !    radiative b.c. for dens velocity at the outflow
-          ddnx2=(qbdn(i,j)-dens(i,j,nzm))*2.*udx3c(nz)
+          ddnx2=(qbdn(i,j)-dens(i,j,nzm))*2.d0*udx3c(nz)
           dqbdn(i,j)=-dt*(ga*ddnx2+ro*ddnx2o(i,j))*cou
 
 !    save data for next time step
@@ -94,7 +94,7 @@
 
 !    radiative b.c. for the age of air at the outflow
           if(iage.eq.1) then
-           ddax2=(qban(i,j)-dage(i,j,nzm))*2.*udx3c(nz)
+           ddax2=(qban(i,j)-dage(i,j,nzm))*2.d0*udx3c(nz)
            dqban(i,j)=-dt*(ga*ddax2+ro*ddax2o(i,j))*cou
            ddax2o(i,j)=ddax2
           endif
@@ -116,10 +116,10 @@
 !RO    Flow is adjusted so that it is globally divergence free
 !RO    First mass imbalance is calculated
 
-      area = 0.
+      area = 0.d0
 !      areasub = 0.
-      qout=0.
-      qinf=0.
+      qout=0.d0
+      qinf=0.d0
       do j=1,nym
         do i=1,nxm
           darea=g2ym(j)/dx2/dx1
@@ -133,8 +133,8 @@
 !RO   Then the correction is calculated and implemented at the outflow
 
       cor=(qinf-qout)/area
-      qout2=0.
-      qoutf=0.
+      qout2=0.d0
+      qoutf=0.d0
       do j=1,nym
         do i=1,nxm
          darea=g2ym(j)/dx2/dx1

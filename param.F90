@@ -1,7 +1,19 @@
 !===========================================================
+! Working precision. Everything is double precision, whatever the
+! default kind of the compiler: declare real(dp), complex(dp), write
+! constants as 1.d0 and convert integers with real(i,dp).
+!***********************************************************
+      module precision_mod
+        use, intrinsic :: iso_fortran_env, only: real64
+        implicit none
+        integer, parameter :: dp = real64
+      end module precision_mod
+
+!===========================================================
 ! Declaration of global variables
 !***********************************************************      
       module param
+      use precision_mod, only: dp
         implicit none
 !==========================================================			
 !       read from input.nml (or bou.in), see ReadInputFile
@@ -9,36 +21,36 @@
         integer   :: nx, ny, nz
         integer   :: nxmh
         integer   :: nsst, nwrit, nread, ntst, ireset
-        real      :: tout,tmax
-        real      :: zlen,strr,str3
+        real(dp)      :: tout,tmax
+        real(dp)      :: zlen,strr,str3
         integer   :: istr,istr3
         integer   :: inslwn, inslws
-        real      :: vel3uw,vel3lw,vel1uw,vel1lw
-        real      :: xlen,ylen
-        real      :: dt,resid,cflmax
+        real(dp)      :: vel3uw,vel3lw,vel1uw,vel1lw
+        real(dp)      :: xlen,ylen
+        real(dp)      :: dt,resid,cflmax
         integer   :: starea
-        real      :: tsta
-        real      :: dtmax,cfllim 
+        real(dp)      :: tsta
+        real(dp)      :: dtmax,cfllim 
         integer   :: nson,idtv
         integer   :: imovie, iray, infig
-        real   :: tframe, cou, v3in, walltimemax
+        real(dp)   :: tframe, cou, v3in, walltimemax
         character*50  stlfx
 
 !=================================================
 !       end of input file
 !=================================================
-        real :: time
+        real(dp) :: time
 !******* Grid parameters**************************
-        real :: dx2,dx3,dx1
-        real :: dx2q,dx3q,dx1q
+        real(dp) :: dx2,dx3,dx1
+        real(dp) :: dx2q,dx3q,dx1q
 !        
-        real, allocatable, dimension(:) :: xc,xm
-        real, allocatable, dimension(:) :: yc,ym,g2yc,g2ym
-        real, allocatable, dimension(:) :: zz,zm,g3zc,g3zm
+        real(dp), allocatable, dimension(:) :: xc,xm
+        real(dp), allocatable, dimension(:) :: yc,ym,g2yc,g2ym
+        real(dp), allocatable, dimension(:) :: zz,zm,g3zc,g3zm
 !====================================================
 !******* QUANTITIES FOR DERIVATIVES******************
-        real, allocatable, dimension(:) :: udx2c,udx2m
-        real, allocatable, dimension(:) :: udx3c,udx3m
+        real(dp), allocatable, dimension(:) :: udx2c,udx2m
+        real(dp), allocatable, dimension(:) :: udx3c,udx3m
 !==========================================================
 !******* Grid indices**************************************
         integer, allocatable, dimension(:) :: imv,ipv
@@ -49,46 +61,46 @@
         integer, allocatable, dimension(:) :: kmc,kpc,kmv,kpv,kup,kum
 !===========================================================
 !******* Metric coefficients *******************************
-        real, allocatable, dimension(:) :: ap2j,ac2j,am2j
-        real, allocatable, dimension(:) :: ap3j,ac3j,am3j
-        real, allocatable, dimension(:) :: apscj,acscj,amscj
+        real(dp), allocatable, dimension(:) :: ap2j,ac2j,am2j
+        real(dp), allocatable, dimension(:) :: ap3j,ac3j,am3j
+        real(dp), allocatable, dimension(:) :: apscj,acscj,amscj
 
-        real, allocatable, dimension(:) :: ap3ck,ac3ck,am3ck
-        real, allocatable, dimension(:) :: ap3sk,ac3sk,am3sk
-        real, allocatable, dimension(:) :: ap3ssk,ac3ssk,am3ssk
+        real(dp), allocatable, dimension(:) :: ap3ck,ac3ck,am3ck
+        real(dp), allocatable, dimension(:) :: ap3sk,ac3sk,am3sk
+        real(dp), allocatable, dimension(:) :: ap3ssk,ac3ssk,am3ssk
 !============================================================
 !******* Variables for FFTW and Poisson solver****************
-        real, allocatable, dimension(:) :: trigx1
-        real, allocatable, dimension(:) :: ak2,ap
-        real, allocatable, dimension(:) :: ak1,ao
-        real, allocatable, dimension(:) :: amphj,apphj,acphj
-        real, allocatable, dimension(:) :: amphk,acphk,apphk
+        real(dp), allocatable, dimension(:) :: trigx1
+        real(dp), allocatable, dimension(:) :: ak2,ap
+        real(dp), allocatable, dimension(:) :: ak1,ao
+        real(dp), allocatable, dimension(:) :: amphj,apphj,acphj
+        real(dp), allocatable, dimension(:) :: amphk,acphk,apphk
         integer*8 :: fwd_plan,bck_plan
 !       DCT pressure solve, used when y is uniform (istr=0):
 !       FFT in x, DCT-II/III in y, tridiagonal solve in z
         logical :: usedct = .false.
         integer*8 :: dct_fwd,dct_bck
-        real, allocatable, dimension(:,:) :: dctbuf
+        real(dp), allocatable, dimension(:,:) :: dctbuf
 
 
 !===========================================================
 !******* Other variables ***********************************
         integer  :: nym, nzm, nxm
-        real :: ren,pec,pra
-        real :: pi
-        real :: al,ga,ro
-        real :: beta, betasc
-        real :: temb   ! scalar value imposed in the IBM body
+        real(dp) :: ren,pec,pra
+        real(dp) :: pi
+        real(dp) :: al,ga,ro
+        real(dp) :: beta, betasc
+        real(dp) :: temb   ! scalar value imposed in the IBM body
 !       also from the input file (see ReadInputFile):
-        real :: fconv     ! buoyancy: +fconv*dens in the vy equation
+        real(dp) :: fconv     ! buoyancy: +fconv*dens in the vy equation
         integer :: iage   ! 1: solve the age of air (dage)
         integer :: istat  ! 1: accumulate 3D statistics after tsta
-        real :: qqmax,qqtot
-        real :: re
-        real :: anusslow,anussupp
+        real(dp) :: qqmax,qqtot
+        real(dp) :: re
+        real(dp) :: anusslow,anussupp
         integer :: ntime
-        real, dimension(1:3) :: vmax
-        real, dimension(1:3) :: gam,rom,alm
+        real(dp), dimension(1:3) :: vmax
+        real(dp), dimension(1:3) :: gam,rom,alm
         logical :: ismaster = .false.
         logical :: flagmov = .false.
               
@@ -100,32 +112,34 @@
       module local_arrays
       use param
         implicit none
-        real,allocatable,dimension(:,:,:) :: vx,vy,vz,dens
-        real,allocatable,dimension(:,:,:) :: pr,rhs,hro
-        real,allocatable,dimension(:,:,:) :: ru1,ru2,ru3,ruro
+        real(dp),allocatable,dimension(:,:,:) :: vx,vy,vz,dens
+        real(dp),allocatable,dimension(:,:,:) :: pr,rhs,hro
+        real(dp),allocatable,dimension(:,:,:) :: ru1,ru2,ru3,ruro
 !       age of air (allocated only when iage=1): field, RK terms
-        real,allocatable,dimension(:,:,:) :: dage,hag,ruag
-        real,allocatable,dimension(:,:,:) :: qcap
-        real,allocatable,dimension(:,:,:) :: dph,dq
+        real(dp),allocatable,dimension(:,:,:) :: dage,hag,ruag
+        real(dp),allocatable,dimension(:,:,:) :: qcap
+        real(dp),allocatable,dimension(:,:,:) :: dph,dq
       end module local_arrays
 
 !===============================================================
       module stat_arrays
+      use precision_mod, only: dp
        implicit none
 !      3D statistics (StatRoutines.F90): sums over timeint_cdsp
 !      samples of the quantities named in statname, at cell centres
        integer :: nstat = 0
-       real,allocatable, dimension(:,:,:,:) :: stat
+       real(dp),allocatable, dimension(:,:,:,:) :: stat
        character(len=8), allocatable, dimension(:) :: statname
        integer :: timeint_cdsp
       end module stat_arrays
 !=====================================================       
       module stat2_param
+      use precision_mod, only: dp
        implicit none
        integer :: idprobe1,idprobe2
        integer :: idslab1,idslab2,idslab3,idslab4,idslab5
        integer :: jprobe1,jprobe2,jprobe3
-       real :: probez1,probez2,prober1,prober2,prober3,slabdumpz
+       real(dp) :: probez1,probez2,prober1,prober2,prober3,slabdumpz
       end module stat2_param
 !=====================================================       
       module mpih
@@ -154,29 +168,31 @@
       end module mpi_param
 !====================================================
       module lapack_blas
+      use precision_mod, only: dp
         implicit none
-        double precision, allocatable, dimension(:) :: wr
-        double precision, allocatable, dimension(:,:) :: zmm,zmmt
+        real(dp), allocatable, dimension(:) :: wr
+        real(dp), allocatable, dimension(:,:) :: zmm,zmmt
  
       end module lapack_blas
 !====================================================
       module outflow_vars
+      use precision_mod, only: dp
         implicit none
-        real :: qinf, qout
-        real, allocatable, dimension(:,:) :: qb1s, qb1n
-        real, allocatable, dimension(:,:) :: dqb1s, dqb1n
-        real, allocatable, dimension(:,:) :: qb2s, qb2n
-        real, allocatable, dimension(:,:) :: dqb2s, dqb2n
-        real, allocatable, dimension(:,:) :: qb3s, qb3n
-        real, allocatable, dimension(:,:) :: dqb3s, dqb3n
-        real, allocatable, dimension(:,:) :: qbds, qbdn
-        real, allocatable, dimension(:,:) :: dqbds, dqbdn
-        real, allocatable, dimension(:,:) :: dvxx2o, dvyx2o
-        real, allocatable, dimension(:,:) :: dvzx2o,ddnx2o
+        real(dp) :: qinf, qout
+        real(dp), allocatable, dimension(:,:) :: qb1s, qb1n
+        real(dp), allocatable, dimension(:,:) :: dqb1s, dqb1n
+        real(dp), allocatable, dimension(:,:) :: qb2s, qb2n
+        real(dp), allocatable, dimension(:,:) :: dqb2s, dqb2n
+        real(dp), allocatable, dimension(:,:) :: qb3s, qb3n
+        real(dp), allocatable, dimension(:,:) :: dqb3s, dqb3n
+        real(dp), allocatable, dimension(:,:) :: qbds, qbdn
+        real(dp), allocatable, dimension(:,:) :: dqbds, dqbdn
+        real(dp), allocatable, dimension(:,:) :: dvxx2o, dvyx2o
+        real(dp), allocatable, dimension(:,:) :: dvzx2o,ddnx2o
 !       age of air at the inflow (always 0) and outflow, its
 !       increments and the outflow BC history
-        real, allocatable, dimension(:,:) :: qbas, qban, dqbas, dqban
-        real, allocatable, dimension(:,:) :: ddax2o
+        real(dp), allocatable, dimension(:,:) :: qbas, qban, dqbas, dqban
+        real(dp), allocatable, dimension(:,:) :: ddax2o
 
       end module outflow_vars
 
@@ -187,13 +203,13 @@
         integer :: npunt,npunr,npunz,npund
         integer :: nbfx
         integer :: niix, nifx, njix, njfx, nkix, nkfx
-        real,allocatable,dimension(:,:,:) :: forclo
+        real(dp),allocatable,dimension(:,:,:) :: forclo
 !       STL triangles (vertices x1,y1,z1,...,z3), nbfx of them, and the
 !       sum of all vertex coordinates (identifies the STL in ray.data)
-        real,allocatable,dimension(:,:) :: xyzbfx
-        real :: stlsum
-        real, allocatable, dimension(:,:) :: plth1, plth2
-        real, allocatable, dimension(:,:) :: kpllo,kplup
+        real(dp),allocatable,dimension(:,:) :: xyzbfx
+        real(dp) :: stlsum
+        real(dp), allocatable, dimension(:,:) :: plth1, plth2
+        real(dp), allocatable, dimension(:,:) :: kpllo,kplup
 !       IBM point lists of this rank's slab, component l=1..4:
 !       forcing points indgeo(l,n,:), their interpolation neighbours
 !       indgeoe(l,n,:) and weights distb(l,n), n=1..npunfx(l);
@@ -201,7 +217,7 @@
 !       They grow as points are added (ibm_reserve) and are trimmed to
 !       the final counts once the setup is done (ibm_trim).
         integer,allocatable,dimension(:,:,:) :: indgeo, indgeoe, indgeoee
-        real,allocatable,dimension(:,:) :: distb
+        real(dp),allocatable,dimension(:,:) :: distb
         integer,dimension(4) :: npunifx,npunfx
         integer :: capf=0, capi=0
 
@@ -212,7 +228,7 @@
         integer, intent(in) :: nf,ni
         integer :: newc
         integer, allocatable :: ti(:,:,:)
-        real, allocatable :: tr(:,:)
+        real(dp), allocatable :: tr(:,:)
         if(nf.gt.capf) then
          newc = max(nf,2*capf,1024)
          allocate(ti(4,newc,3)); ti = 0
@@ -239,7 +255,7 @@
         subroutine ibm_trim
         integer :: nf,ni
         integer, allocatable :: ti(:,:,:)
-        real, allocatable :: tr(:,:)
+        real(dp), allocatable :: tr(:,:)
         call ibm_reserve(1,1)
         nf = max(maxval(npunfx),1)
         ni = max(maxval(npunifx),1)

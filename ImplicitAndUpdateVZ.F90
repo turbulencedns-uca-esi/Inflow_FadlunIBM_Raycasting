@@ -18,15 +18,15 @@
       use ibm_param
       implicit none
       integer :: jc,kc,km,kp,jp,jm,ic,ip,im
-      real    :: udx3
-      real    :: dvz2,dvz3,dcvz,dpx33,dvz1
-      real    :: app,acc,amm
-      real    :: appj,accj,ammj
-      real    :: alre,udx1q, checksum
+      real(dp)    :: udx3
+      real(dp)    :: dvz2,dvz3,dcvz,dpx33,dvz1
+      real(dp)    :: app,acc,amm
+      real(dp)    :: appj,accj,ammj
+      real(dp)    :: alre,udx1q, checksum
       integer :: kstartp
 
       integer :: ie,je,ke,n
-      real :: vze
+      real(dp) :: vze
 
       if(kstart.eq.1) then
        kstartp=2
@@ -57,7 +57,7 @@
          ip=ipv(ic)
 
 !   viscous terms
-         dvz1=(vz(im,jc,kc) -2.0*vz(ic,jc,kc) +vz(ip,jc,kc))*udx1q
+         dvz1=(vz(im,jc,kc) -2.0d0*vz(ic,jc,kc) +vz(ip,jc,kc))*udx1q
          dvz2=vz(ic,jp,kc)*appj+vz(ic,jc,kc)*accj+vel3lw*ammj
          dvz3=vz(ic,jc,kp)*app+vz(ic,jc,kc)*acc+vz(ic,jc,km)*amm
          dcvz=dvz2+dvz3+dvz1
@@ -88,7 +88,7 @@
             do ic=1,nxm
              im=imv(ic)
              ip=ipv(ic)
-             dvz1=(vz(im,jc,kc)-2.0*vz(ic,jc,kc)+vz(ip,jc,kc))*udx1q
+             dvz1=(vz(im,jc,kc)-2.0d0*vz(ic,jc,kc)+vz(ip,jc,kc))*udx1q
              dvz2=vz(ic,jp,kc)*appj+vz(ic,jc,kc)*accj+vz(ic,jm,kc)*ammj
              dvz3=vz(ic,jc,kp)*app+vz(ic,jc,kc)*acc+vz(ic,jc,km)*amm
              dcvz=dvz2+dvz3+dvz1
@@ -113,7 +113,7 @@
       do ic=1,nxm
        im=imv(ic)
        ip=ipv(ic)
-       dvz1=(vz(im,jc,kc)-2.0*vz(ic,jc,kc)+vz(ip,jc,kc))*udx1q
+       dvz1=(vz(im,jc,kc)-2.0d0*vz(ic,jc,kc)+vz(ip,jc,kc))*udx1q
        dvz2=vel3uw*appj+vz(ic,jc,kc)*accj+vz(ic,jm,kc)*ammj
        dvz3=vz(ic,jc,kp)*app+vz(ic,jc,kc)*acc+vz(ic,jc,km)*amm
        dcvz=dvz2+dvz3+dvz1

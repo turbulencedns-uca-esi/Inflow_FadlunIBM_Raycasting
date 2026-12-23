@@ -37,7 +37,7 @@
       integer :: my_down, my_up,tag
 
       integer :: itime
-      real :: tprfi
+      real(dp) :: tprfi
       character*30 filnam1,filnam2,filnam3,filnam4
       character*30 filnam5,filnam6,filnam7
       character*8 ipfi
@@ -46,7 +46,7 @@
 !RO   Form name
 
 !     frame number (restart-safe, unique for any tframe>0)
-      tprfi = 1.0/tframe
+      tprfi = 1.0d0/tframe
       itime=nint(time*tprfi)
       write(ipfi,82)itime
    82 format(i8.8)

@@ -21,15 +21,15 @@
       implicit none
       integer :: jc,kc,km,kp,jp,jm,ic,im,ip
       integer :: kstartp, kendp
-      real    :: udx1,amm,acc,app
-      real    :: dcvx,dpx11
-      real    :: d22vx,d33vx,d11vx
-      real    :: alre,udx1q
-      real    :: ammj,accj,appj
-      real    :: codea, codeb
+      real(dp)    :: udx1,amm,acc,app
+      real(dp)    :: dcvx,dpx11
+      real(dp)    :: d22vx,d33vx,d11vx
+      real(dp)    :: alre,udx1q
+      real(dp)    :: ammj,accj,appj
+      real(dp)    :: codea, codeb
 
       integer :: ie,je,ke,n
-      real :: vxe
+      real(dp) :: vxe
 
       alre=al/ren
 
@@ -74,7 +74,7 @@
 
 !   x-second derivative of vx
 
-        d11vx=(vx(ip,jc,kc)-2.0*vx(ic,jc,kc)+vx(im,jc,kc))*udx1q
+        d11vx=(vx(ip,jc,kc)-2.0d0*vx(ic,jc,kc)+vx(im,jc,kc))*udx1q
 
 !   y-second derivative of vx
 
@@ -113,7 +113,7 @@
          ip=ipv(ic)
 
 !    viscid terms
-          d11vx=(vx(ip,jc,kc)-2.0*vx(ic,jc,kc)+vx(im,jc,kc))*udx1q
+          d11vx=(vx(ip,jc,kc)-2.0d0*vx(ic,jc,kc)+vx(im,jc,kc))*udx1q
           d22vx=vx(ic,jp,kc)*appj+vx(ic,jc,kc)*accj+vx(ic,jm,kc)*ammj
           d33vx=vx(ic,jc,kp)*app+vx(ic,jc,kc)*acc+vx(ic,jc,km)*amm
           dcvx=d11vx+d22vx+d33vx
@@ -140,7 +140,7 @@
 
 !   viscous terms
 
-         d11vx=(vx(ip,jc,kc)-2.0*vx(ic,jc,kc)+vx(im,jc,kc))*udx1q
+         d11vx=(vx(ip,jc,kc)-2.0d0*vx(ic,jc,kc)+vx(im,jc,kc))*udx1q
          d22vx=vel1uw*appj+vx(ic,jc,kc)*accj+vx(ic,jm,kc)*ammj
          d33vx=vx(ic,jc,kp)*app+vx(ic,jc,kc)*acc+vx(ic,jc,km)*amm
          dcvx=d11vx+d22vx+d33vx
@@ -171,10 +171,10 @@
          ip=ipv(ic)
          im=imv(ic)
 
-         d11vx=(vx(ip,jc,kc)-vx(ic,jc,kc)*2.+vx(im,jc,kc))*udx1q
+         d11vx=(vx(ip,jc,kc)-vx(ic,jc,kc)*2.d0+vx(im,jc,kc))*udx1q
          d22vx=vx(ic,jp,kc)*ap3j(jc)+vx(ic,jc,kc)*ac3j(jc)+vel1lw*am3j(jc)
          d33vx=((vx(ic,jc,kp)-vx(ic,jc,kc))*codea   -  &
-                    (vx(ic,jc,kc)-qb1s(ic,jc) )*codeb*2. )
+                    (vx(ic,jc,kc)-qb1s(ic,jc) )*codeb*2.d0 )
          dcvx = d11vx + d22vx + d33vx
 
          dpx11=(pr(ic,jc,kc)-pr(im,jc,kc))*udx1
@@ -194,10 +194,10 @@
           ip=ipv(ic)
           im=imv(ic)
 
-          d11vx=(vx(ip,jc,kc)-vx(ic,jc,kc)*2.+vx(im,jc,kc))*udx1q
+          d11vx=(vx(ip,jc,kc)-vx(ic,jc,kc)*2.d0+vx(im,jc,kc))*udx1q
           d22vx=vx(ic,jp,kc)*ap3j(jc)+vx(ic,jc,kc)*ac3j(jc)+vx(ic,jm,kc)*am3j(jc)
           d33vx=((vx(ic,jc,kp)-vx(ic,jc,kc))*codea   -  &
-                    (vx(ic,jc,kc)-qb1s(ic,jc) )*codeb*2. )
+                    (vx(ic,jc,kc)-qb1s(ic,jc) )*codeb*2.d0 )
           dcvx = d11vx + d22vx + d33vx
           dpx11=(pr(ic,jc,kc)-pr(im,jc,kc))*udx1
 
@@ -216,10 +216,10 @@
 
           ip=ipv(ic)
           im=imv(ic)
-          d11vx=(vx(ip,jc,kc)-vx(ic,jc,kc)*2.+vx(im,jc,kc))*udx1q
+          d11vx=(vx(ip,jc,kc)-vx(ic,jc,kc)*2.d0+vx(im,jc,kc))*udx1q
           d22vx=vel1uw*ap3j(jc)+vx(ic,jc,kc)*ac3j(jc)+vx(ic,jm,kc)*am3j(jc)
           d33vx=((vx(ic,jc,kp)-vx(ic,jc,kc))*codea   -  &
-             (vx(ic,jc,kc)-qb1s(ic,jc) )*codeb*2. )
+             (vx(ic,jc,kc)-qb1s(ic,jc) )*codeb*2.d0 )
           dcvx = d11vx + d22vx + d33vx
           dpx11=(pr(ic,jc,kc)-pr(im,jc,kc))*udx1
           rhs(ic,jc,kc)=+(ga*dq(ic,jc,kc)+ro*ru1(ic,jc,kc) &
@@ -247,10 +247,10 @@
          do ic=1,nxm
           ip=ipv(ic)
           im=imv(ic)
-          d11vx=(vx(ip,jc,kc)-vx(ic,jc,kc)*2.+vx(im,jc,kc))*udx1q
+          d11vx=(vx(ip,jc,kc)-vx(ic,jc,kc)*2.d0+vx(im,jc,kc))*udx1q
           d22vx=vx(ic,jp,kc)*ap3j(jc)+vx(ic,jc,kc)*ac3j(jc) &
                  +vel1lw*am3j(jc)
-          d33vx=((qb1n(ic,jc)-vx(ic,jc,kc))*codea*2. - &
+          d33vx=((qb1n(ic,jc)-vx(ic,jc,kc))*codea*2.d0 - &
                  (vx(ic,jc,kc)-vx(ic,jc,km))*codeb ) 
           dcvx = d11vx + d22vx + d33vx
           dpx11=(pr(ic,jc,kc)-pr(im,jc,kc))*udx1
@@ -265,10 +265,10 @@
            do ic=1,nxm
               ip=ipv(ic)
               im=imv(ic)
-              d11vx=(vx(ip,jc,kc)-vx(ic,jc,kc)*2.+vx(im,jc,kc))*udx1q
+              d11vx=(vx(ip,jc,kc)-vx(ic,jc,kc)*2.d0+vx(im,jc,kc))*udx1q
               d22vx=vx(ic,jp,kc)*ap3j(jc)+vx(ic,jc,kc)*ac3j(jc) &
                     +vx(ic,jm,kc)*am3j(jc)
-             d33vx=((qb1n(ic,jc)-vx(ic,jc,kc))*codea*2. - &
+             d33vx=((qb1n(ic,jc)-vx(ic,jc,kc))*codea*2.d0 - &
                     (vx(ic,jc,kc)-vx(ic,jc,km))*codeb ) 
             dcvx = d11vx + d22vx + d33vx
 
@@ -287,10 +287,10 @@
               ip=ipv(ic)
               im=imv(ic)
 
-             d11vx=(vx(ip,jc,kc)-vx(ic,jc,kc)*2.+vx(im,jc,kc))* udx1q
+             d11vx=(vx(ip,jc,kc)-vx(ic,jc,kc)*2.d0+vx(im,jc,kc))* udx1q
              d22vx=vel1uw*ap3j(jc)+vx(ic,jc,kc)*ac3j(jc) &
                     +vx(ic,jm,kc)*am3j(jc)
-             d33vx=((qb1n(ic,jc)-vx(ic,jc,kc))*codea*2. - &
+             d33vx=((qb1n(ic,jc)-vx(ic,jc,kc))*codea*2.d0 - &
                     (vx(ic,jc,kc)-vx(ic,jc,km))*codeb ) 
  
             dcvx = d11vx + d22vx + d33vx

@@ -18,9 +18,9 @@
       integer :: kc,kp,jp,jm,jc,ic,im,ip
       integer :: kmm,kpp
       integer :: kstartp, kendp
-      real    :: h22,h23,udx1,h21
+      real(dp)    :: h22,h23,udx1,h21
 
-      udx1=dx1*0.25
+      udx1=dx1*0.25d0
 
       if (kstart.eq.1) then
        kstartp=2
@@ -82,7 +82,7 @@
         do ic=1,nxm
          h23=((vz(ic,jc,kp)+vz(ic,jm,kp))*(vy(ic,jc,kpp)+vy(ic,jc,kc)) &
              -(vz(ic,jc,kc)+vz(ic,jm,kc))*(vy(ic,jc,kc)+vy(ic,jc,kmm)) &
-             )*udx3m(kc)*0.25
+             )*udx3m(kc)*0.25d0
  
           dph(ic,jc,kc)= dph(ic,jc,kc) -h23
  
@@ -101,7 +101,7 @@
       jm=jmv(jc)
       h23=( qb2n(ic,jc)*(qb3n(ic,jc)+qb3n(ic,jm)) &
          -(vz(ic,jc,kc)+vz(ic,jm,kc))*(vy(ic,jc,kc)+vy(ic,jc,kmm)) &
-         *0.5 )*udx3m(kc)*0.5
+         *0.5d0 )*udx3m(kc)*0.5d0
       dph(ic,jc,kc)=dph(ic,jc,kc)-h23
       enddo
       enddo
@@ -116,8 +116,8 @@
       jm=jmv(jc)
       do ic=1,nxm
       h23= &
-         ( (vz(ic,jc,kp)+vz(ic,jm,kp))*(vy(ic,jc,kc)+vy(ic,jc,kp))*0.5 &
-          -qb2s(ic,jc)*(qb3s(ic,jc)+qb3s(ic,jm)))*udx3m(kc)*0.5 
+         ( (vz(ic,jc,kp)+vz(ic,jm,kp))*(vy(ic,jc,kc)+vy(ic,jc,kp))*0.5d0 &
+          -qb2s(ic,jc)*(qb3s(ic,jc)+qb3s(ic,jm)))*udx3m(kc)*0.5d0 
       dph(ic,jc,kc)=dph(ic,jc,kc)-h23
       enddo    
       enddo    

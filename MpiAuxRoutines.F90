@@ -20,9 +20,10 @@
 !==============================================================================
 
       subroutine MpiBcastReal(n)
+      use precision_mod, only: dp
       use mpih
       implicit none
-      real, intent(inout) :: n
+      real(dp), intent(inout) :: n
       
       call MPI_BCAST(n,1,MDP,0,MPI_COMM_WORLD,ierr)
 
@@ -31,10 +32,11 @@
 !==============================================================================
 
       subroutine MpiBcastReal1DArray(var,sx)
+      use precision_mod, only: dp
       use mpih
       implicit none
       integer, intent(in) :: sx
-      real, dimension(1:sx), intent(inout) :: var
+      real(dp), dimension(1:sx), intent(inout) :: var
       
       call MPI_BCAST(var,sx,MDP,0,MPI_COMM_WORLD,ierr)
 
@@ -43,10 +45,11 @@
 !==============================================================================
 
       subroutine MpiBcastReal2DArray(var,sx,sy)
+      use precision_mod, only: dp
       use mpih
       implicit none
       integer, intent(in) :: sx,sy
-      real, dimension(1:sx,1:sy), intent(inout) :: var
+      real(dp), dimension(1:sx,1:sy), intent(inout) :: var
       
       call MPI_BCAST(var,sx*sy,MDP,0,MPI_COMM_WORLD,ierr)
 
@@ -66,10 +69,11 @@
 !==============================================================================
 
       subroutine MpiSumRealScalar(var)
+      use precision_mod, only: dp
       use mpih
       implicit none
-      real, intent(inout) :: var
-      real :: buf
+      real(dp), intent(inout) :: var
+      real(dp) :: buf
       
        call MPI_REDUCE(var,buf,1, &
         MPI_DOUBLE_PRECISION,MPI_SUM,0,MPI_COMM_WORLD,ierr)
@@ -81,10 +85,11 @@
 !==============================================================================
 
       subroutine MpiAllSumRealScalar(var)
+      use precision_mod, only: dp
       use mpih
       implicit none
-      real, intent(inout) :: var
-      real :: buf
+      real(dp), intent(inout) :: var
+      real(dp) :: buf
       
        call MPI_ALLREDUCE(var,buf,1, &
         MPI_DOUBLE_PRECISION,MPI_SUM,MPI_COMM_WORLD,ierr)
@@ -96,10 +101,11 @@
 !==============================================================================
 
       subroutine MpiMaxRealScalar(var)
+      use precision_mod, only: dp
       use mpih
       implicit none
-      real, intent(inout) :: var
-      real :: buf
+      real(dp), intent(inout) :: var
+      real(dp) :: buf
       
        call MPI_REDUCE(var,buf,1, &
         MPI_DOUBLE_PRECISION,MPI_MAX,0,MPI_COMM_WORLD,ierr)
@@ -111,10 +117,11 @@
 !==============================================================================
 
       subroutine MpiAllMaxRealScalar(var)
+      use precision_mod, only: dp
       use mpih
       implicit none
-      real, intent(inout) :: var
-      real :: buf
+      real(dp), intent(inout) :: var
+      real(dp) :: buf
       
        call MPI_ALLREDUCE(var,buf,1, &
         MPI_DOUBLE_PRECISION,MPI_MAX,MPI_COMM_WORLD,ierr)
@@ -126,10 +133,11 @@
 !==============================================================================
 
       subroutine MpiMinRealScalar(var)
+      use precision_mod, only: dp
       use mpih
       implicit none
-      real, intent(inout) :: var
-      real :: buf
+      real(dp), intent(inout) :: var
+      real(dp) :: buf
       
        call MPI_REDUCE(var,buf,1, &
         MPI_DOUBLE_PRECISION,MPI_MIN,0,MPI_COMM_WORLD,ierr)
@@ -141,11 +149,12 @@
 !==============================================================================
 
       subroutine MpiSumReal1D(var,sz)
+      use precision_mod, only: dp
       use mpih
       implicit none
       integer, intent(in) :: sz
-      real, intent(inout), dimension(1:sz) :: var
-      real, dimension(1:sz) :: buf
+      real(dp), intent(inout), dimension(1:sz) :: var
+      real(dp), dimension(1:sz) :: buf
       
        call MPI_REDUCE(var,buf,sz, &
         MPI_DOUBLE_PRECISION,MPI_SUM,0,MPI_COMM_WORLD,ierr)
@@ -156,11 +165,12 @@
       end subroutine MpiSumReal1D
 !==============================================================================
       subroutine MpiAllSumReal1D(var,sz)
+      use precision_mod, only: dp
       use mpih
       implicit none
       integer, intent(in) :: sz
-      real, intent(inout), dimension(1:sz) :: var
-      real, dimension(1:sz) :: buf
+      real(dp), intent(inout), dimension(1:sz) :: var
+      real(dp), dimension(1:sz) :: buf
       
        call MPI_ALLREDUCE(var,buf,sz, &
         MPI_DOUBLE_PRECISION,MPI_SUM,MPI_COMM_WORLD,ierr)
@@ -171,11 +181,12 @@
       end subroutine MpiAllSumReal1D
 !==============================================================================
       subroutine MpiAllSumReal2D(var,sx,sy)
+      use precision_mod, only: dp
       use mpih
       implicit none
       integer, intent(in) :: sx,sy
-      real, intent(inout), dimension(1:sx,1:sy) :: var
-      real, dimension(1:sx,1:sy) :: buf
+      real(dp), intent(inout), dimension(1:sx,1:sy) :: var
+      real(dp), dimension(1:sx,1:sy) :: buf
       
        call MPI_ALLREDUCE(var,buf,sx*sy, &
         MPI_DOUBLE_PRECISION,MPI_SUM,MPI_COMM_WORLD,ierr)

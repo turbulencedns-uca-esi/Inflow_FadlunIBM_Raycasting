@@ -21,7 +21,7 @@
       use mpi_param, only: kstart,kend,jstart,jend
       implicit none
       integer :: l,n,i,j,k
-      real, allocatable :: tmp(:,:,:), tmpt(:,:,:)
+      real(dp), allocatable :: tmp(:,:,:), tmpt(:,:,:)
 
       if(allocated(ibmk)) return
 
@@ -83,6 +83,7 @@
 
 
       subroutine TriMaskSolve(n,am,ac,ap,msk,f)
+      use precision_mod, only: dp
 !     Solves am(k)*x(k-1)+ac(k)*x(k)+ap(k)*x(k+1) = f(k), k=1..n
 !     (am(1) and ap(n) are ignored), with every row where msk is true
 !     replaced by x(k) = f(k). The matrices of the implicit solves are
@@ -90,10 +91,10 @@
 !     with the solution.
       implicit none
       integer, intent(in) :: n
-      real, intent(in) :: am(n),ac(n),ap(n)
+      real(dp), intent(in) :: am(n),ac(n),ap(n)
       logical, intent(in) :: msk(n)
-      real, intent(inout) :: f(n)
-      real :: c(n), b, m
+      real(dp), intent(inout) :: f(n)
+      real(dp) :: c(n), b, m
       integer :: k
 
       if(msk(1)) then
@@ -204,12 +205,12 @@
       implicit none
       integer :: l,n,m,totf,toti,a(3),b(3),ios,ngot,nch,j
       integer :: rnx,rny,rnz,ristr,ristr3,rnb
-      real :: d,rxl,ryl,rzl,rstr,rstr3,rsum
+      real(dp) :: d,rxl,ryl,rzl,rstr,rstr3,rsum
       character(len=8) :: tag
       character(len=50) :: rstl
       logical :: ex
       integer, allocatable :: ia(:,:), ib(:,:)
-      real, allocatable :: dd(:)
+      real(dp), allocatable :: dd(:)
 
       npunfx = 0
       npunifx = 0
@@ -308,7 +309,7 @@
 !     keep a forcing / inside point if it is in this rank's slab
       subroutine keepf(l,a,b,d)
       integer, intent(in) :: l,a(3),b(3)
-      real, intent(in) :: d
+      real(dp), intent(in) :: d
       if(a(3).ge.kstart.and.a(3).le.kend) then
        npunfx(l) = npunfx(l)+1
        call ibm_reserve(npunfx(l),0)

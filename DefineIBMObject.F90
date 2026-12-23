@@ -18,17 +18,17 @@
       integer :: i,j,k,l,n,kstartp
       integer :: km,kp,jm,jp,im,ip
 
-      real, allocatable, dimension(:,:) :: strct
+      real(dp), allocatable, dimension(:,:) :: strct
       integer :: sy, sz,xtr
 
-      real    :: xe, xem, xep
-      real    :: ye, yem, yep
-      real    :: ze, zem, zep, c1, c2
-      real    :: delta1x, delta2x
-      real    :: objst, slope, sqhw
+      real(dp)    :: xe, xem, xep
+      real(dp)    :: ye, yem, yep
+      real(dp)    :: ze, zem, zep, c1, c2
+      real(dp)    :: delta1x, delta2x
+      real(dp)    :: objst, slope, sqhw
 
-      objst = 0.1
-      slope = 4.0
+      objst = 0.1d0
+      slope = 4.0d0
 
       npunt=0
       npunr=0
@@ -40,7 +40,7 @@
 !
       allocate(forclo(1:nx,1:ny,kstart:kend))
 
-      sqhw = 0.05
+      sqhw = 0.05d0
 
       do l = 1,4 !{ velocity components and scalar (l=4, cell centres)
       n=0
@@ -56,14 +56,14 @@
          km=kmv(k)
          kp=kpv(k)
          xe=xm(i)
-         ye=ym(j)-ylen/2.0  ! Center object in y
-         ze=zm(k)-zlen/2.0  ! Center object in z
+         ye=ym(j)-ylen/2.0d0  ! Center object in y
+         ze=zm(k)-zlen/2.0d0  ! Center object in z
          if(l.eq.1) xe=xc(i)
-         if(l.eq.2) ye=yc(j)-ylen/2.0
+         if(l.eq.2) ye=yc(j)-ylen/2.0d0
          if(l.eq.3) then
-           ze=zz(k)-zlen/2.0
-           zem=zz(km)-zlen/2.0
-           zep=zz(kp)-zlen/2.0
+           ze=zz(k)-zlen/2.0d0
+           zem=zz(km)-zlen/2.0d0
+           zep=zz(kp)-zlen/2.0d0
          end if
          c1 = ye+ze
          c2 = ye-ze
@@ -82,8 +82,8 @@
            indgeoe(l,n,1)=i
            indgeoe(l,n,2)=j
            indgeoe(l,n,3)=k
-           distb(l,n)= 0.
-           forclo(i,j,k) = 1.
+           distb(l,n)= 0.d0
+           forclo(i,j,k) = 1.d0
           end if
 
           end do

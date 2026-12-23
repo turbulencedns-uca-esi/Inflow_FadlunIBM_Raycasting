@@ -21,18 +21,18 @@
       integer ic,jc,j,k,kc,i,jp,km,kp
       integer nymp, nymh, nxmp
 
-      real :: ugmmm,a33icc,a33icp
-      real :: a22icc,a22icp,ac2
-      real     xr(nxm)
-      complex  xa(nxmh)
+      real(dp) :: ugmmm,a33icc,a33icp
+      real(dp) :: a22icc,a22icp,ac2
+      real(dp) ::     xr(nxm)
+      complex(dp) ::  xa(nxmh)
       integer LDB,LDC
       CHARACTER  JOBVL, JOBVR
       INTEGER    LDA, LDVL, LDVR, NRHS
       INTEGER    LWMAX
       INTEGER          INFO, LWORK
-      double precision, allocatable, dimension(:,:) :: vl, vr
-      double precision, allocatable, dimension(:) :: wi, worke
-      double precision bmmt( nz, nz )
+      real(dp), allocatable, dimension(:,:) :: vl, vr
+      real(dp), allocatable, dimension(:) :: wi, worke
+      real(dp) bmmt( nz, nz )
       integer :: kcp,kcm,mw 
       integer   IPIV( nz )
 #ifdef _OPENMP
@@ -100,7 +100,7 @@
         ao(i)=-(nxm-i+1)*2.0d0*pi
       enddo
       do i=1,nxm
-        ak1(i)=2.d0*(1.d0-dcos(ao(i)/nxm))*(float(nxm)/xlen)**2
+        ak1(i)=2.d0*(1.d0-dcos(ao(i)/nxm))*(real(nxm,dp)/xlen)**2
       end do
 
       do j=1,nymh
@@ -110,7 +110,7 @@
         ap(j)=-(nym-j+1)*2.d0*pi
       enddo
       do j=1,nym
-        ak2(j)=2.d0*(1.d0-dcos(ap(j)/nym))*(float(nym)/ylen)**2
+        ak2(j)=2.d0*(1.d0-dcos(ap(j)/nym))*(real(nym,dp)/ylen)**2
       enddo
 
 #ifdef _OPENMP
@@ -135,7 +135,7 @@
       usedct = (istr.eq.0)
       if(usedct) then
         do j=1,nym
-          ak2(j)=2.d0*(1.d0-dcos(pi*dble(j-1)/dble(nym)))*dx2q
+          ak2(j)=2.d0*(1.d0-dcos(pi*real(j-1,dp)/real(nym,dp)))*dx2q
         end do
 !       DCT along y of all nx+1 (packed complex) x-modes of a plane,
 !       dctbuf(i,j): j has stride nx+1

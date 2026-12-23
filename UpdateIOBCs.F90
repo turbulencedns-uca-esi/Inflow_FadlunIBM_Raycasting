@@ -12,11 +12,11 @@
       use param
       use outflow_vars
       IMPLICIT NONE
-      real :: darea
+      real(dp) :: darea
       integer :: i,j
  
-      qout=0.
-      qinf=0.
+      qout=0.d0
+      qinf=0.d0
 
 !RO   Inflow/outflow velocities are updated, and mass imbalance is checked
 

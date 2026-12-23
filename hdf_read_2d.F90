@@ -1,16 +1,17 @@
       subroutine hdf_read_2d(filename,dsetname,ndx,ndy,var)
+      use precision_mod, only: dp
       use hdf5
       implicit none
       character*30,intent(in) :: dsetname,filename
       integer, intent(in) :: ndx,ndy
-      real :: var(ndx,ndy)
+      real(dp) :: var(ndx,ndy)
       integer(HID_T) :: file_id
       integer(HID_T) :: dset
       integer :: hdf_error, ndims
       integer(HSIZE_T) :: dims(2)
 
 !RO   Set offsets and element counts
-   
+
       ndims = 2
       dims(1)=ndx
       dims(2)=ndy

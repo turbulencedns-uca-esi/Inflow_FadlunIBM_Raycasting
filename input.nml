@@ -1,6 +1,6 @@
 ! Run parameters (Fortran namelist). Groups and entries may come in any
 ! order, "!" starts a comment, and entries left out keep their defaults
-! (see ReadInputFile.F90 and README.md).
+! (see ReadInputFile.F90 and docs/MANUAL.md).
 
 &grid
   nxm = 256, nym = 256, nzm = 256     ! cells in x (periodic), y (walls), z (inflow->outflow)
@@ -15,7 +15,7 @@
   dtmax = 0.001, cflmax = 0.6         ! limits for variable dt
   cfllim = 1.0                        ! stop if the CFL exceeds this with fixed dt
   ntst = 10, tmax = 0.01              ! stop after ntst steps or at time tmax ...
-  walltimemax = 1000                  ! ... or after this many seconds
+  walltimemax = 0.25                  ! ... or after this many hours
   tout = 1.0e-4                       ! log, monitor and statistics interval
   resid = 1.0e-2                      ! stop if the divergence exceeds this
 /

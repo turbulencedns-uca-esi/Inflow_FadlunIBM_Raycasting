@@ -1,114 +1,65 @@
-#Makefile for parallel compiling
-#=====================================================
-# Note: use -C=all to catch array out of bounds errors
-#============================================================================ 
-# Compiler options
-#============================================================================
-# IFORT
-#FC = mpfort -O3 -qautodbl=dbl4 -compiler xlf90_r -WF,-qfpp -qfixed=72
-#FC += -WF,-DMPI -WF,-DFREESLIP
-#FC = mpif77 -r8 -ip -O0 -fpp -DFREESLIP
-
-#FC += -openmp
-#FC += -debug all -warn all -check all -g -traceback
-#FC += -fpe0 -ftrapuv
-#FC += -axAVX -xAVX
-
-
-# GNU
-#FC = h5pfc -O3 -g -cpp -Wall -I/usr/include -fdefault-real-8 -fdefault-double-8 
-#FC = mpif90 -O0 -g -cpp -Wextra -I/usr/include -fdefault-real-8 -fbounds-check -fdefault-double-8 -ffpe-trap=invalid,zero,overflow -fbacktrace
-FC = h5pfc -fdefault-real-8 -fdefault-double-8
-#FC = mpif90 -fdefault-real-8 -fdefault-double-8
-FC += -O3 
-#FC += -O0 -fbacktrace -fbounds-check -fdefault-real-8 -fdefault-double-8
-#FC += -I/home/cougarnet.uh.edu/rostilla/Programs/HDF5_Source/hdf5-1.10.1/hdf5/include
-
-#FC = h5pfc -O0 -fbounds-check -fbacktrace -g -fdefault-real-8 -fdefault-double-8 
-
-#FC=h5pfc -real-size 64 -mcmodel=medium -O3 -fpp -check bounds
-#FC += -fopenmp
-# (with -fopenmp also add -lfftw3_omp to LINKS, before -lfftw3)
-
-# IBM
-#FC = mpixlf77_r -O3 -qautodbl=dbl4 -WF,-qfpp
-#FC += -g -C -qfullpath -qinfo=all
-#FC += -WF,-DMPI -WF,-DFREESLIP
-#FC += -WF,-DSTATS
-#FC += -WF,-DBALANCE
-#FC += -WF,-DBLSNAP
-#FC += -DDEBUG
-#FC += -qstrict=all
-
-# CRAY
-
-# GENERAL
-#FC += -DDEBUG
-#FC += -DSTATS -DBALANCE -DFLUCT
-#FC += -DBALANCE
-#FC += -DBLSNAP
 #=======================================================================
-# Library
-#======================================================================
+#  Makefile: "make" builds the program boutnp
+#=======================================================================
+#  h5pfc is the compiler wrapper of parallel HDF5 (it calls mpif90).
+#  All reals are explicitly double precision (kind dp in param.F90): no
+#  flag such as -r8 or -fdefault-real-8 is needed. All run options are
+#  in input.nml.
 
-LINKS = -lfftw3 -lblas -llapack -L/home/cougarnet.uh.edu/rostilla/Programs/HDF5_Source/hdf5-1.10.1/hdf5/lib -lhdf5 -lhdf5_fortran
+FC = h5pfc
+FFLAGS = -O3 -march=native -fallow-argument-mismatch
+#  gfortran older than version 10 does not know -fallow-argument-mismatch:
+#  remove it there. -march=native is for the machine that compiles; remove
+#  it if the program runs on a different kind of processor.
+#  one MPI process per core is the usual choice; for threads as well:
+#FFLAGS += -fopenmp      (and add -lfftw3_omp to LIBS, before -lfftw3)
+#  to look for errors:
+#FFLAGS = -O0 -g -fbacktrace -fcheck=all -ffpe-trap=invalid,zero,overflow -fallow-argument-mismatch
+#  Intel compiler:
+#FFLAGS = -O3 -xHost
 
-#============================================================================ 
-# make PROGRAM   
-#============================================================================
+LIBS = -lfftw3 -llapack -lblas
+#  Intel MKL (with FFTW):
+#LIBS = -lfftw3 -lmkl_intel_lp64 -lmkl_sequential -lmkl_core -lpthread
+#  libraries in another folder: LIBS = -L/path/to/lib ...
 
 PROGRAM = boutnp
 
-OBJECTS = CalcMaxCFL.o  AuxiliaryRoutines.o   \
-          CalcLocalDivergence.o CheckDivergence.o ExplicitTermsVX.o ExplicitTermsVY.o ExplicitTermsVZ.o \
-          ReadFlowField.o CreateInitialConditions.o \
-          ImplicitAndUpdateVX.o ImplicitAndUpdateVY.o ImplicitAndUpdateVZ.o  CreateGrid.o \
-          OpenLogs.o OutflowIO.o\
-          matrix_transpose.o mpi_routines.o main.o \
-          param.o CorrectPressure.o InitTimeMarcherScheme.o \
-          tripvmy_line.o TimeMarcher.o CorrectVelocity.o CheckMaxVel.o InitPressureSolver.o ReadInputFile.o \
-          interp.o DefineIBMObject.o InitArrays.o MpiAuxRoutines.o \
-          SolvePressureCorrection.o SolvePressureDCT.o um_ib.o QuitRoutine.o LocateLargeDivergence.o \
-	  SolveImpScalar_Z.o SolveImpVX_Z.o SolveImpVXZ_Y.o SolveImpVY_Y.o SolveImpVY_Z.o SolveImpVZ_Z.o SolveImpX.o TriPeriodicConst.o IBMMask.o \
-          CalcIOFlow.o UpdateIOBCs.o Dump3DFiles.o hdf_read_2d.o ImplicitAndUpdateScalar.o ExplicitTermsScalar.o \
-          StatRoutines.o HdfSlabIO.o \
-
-
 MODULES = param.o
-#============================================================================ 
-# Linking    
-#============================================================================
 
-$(PROGRAM) : $(MODULES) $(OBJECTS)
-	$(FC) $(OBJECTS) $(LINKS) -o $@
+OBJECTS = CalcMaxCFL.o AuxiliaryRoutines.o CalcLocalDivergence.o \
+          CheckDivergence.o ExplicitTermsVX.o ExplicitTermsVY.o \
+          ExplicitTermsVZ.o ReadFlowField.o CreateInitialConditions.o \
+          ImplicitAndUpdateVX.o ImplicitAndUpdateVY.o \
+          ImplicitAndUpdateVZ.o CreateGrid.o OpenLogs.o OutflowIO.o \
+          matrix_transpose.o mpi_routines.o main.o CorrectPressure.o \
+          InitTimeMarcherScheme.o tripvmy_line.o TimeMarcher.o \
+          CorrectVelocity.o CheckMaxVel.o InitPressureSolver.o \
+          ReadInputFile.o interp.o DefineIBMObject.o InitArrays.o \
+          MpiAuxRoutines.o SolvePressureCorrection.o SolvePressureDCT.o \
+          um_ib.o QuitRoutine.o LocateLargeDivergence.o \
+          SolveImpScalar_Z.o SolveImpVX_Z.o SolveImpVXZ_Y.o \
+          SolveImpVY_Y.o SolveImpVY_Z.o SolveImpVZ_Z.o SolveImpX.o \
+          TriPeriodicConst.o IBMMask.o CalcIOFlow.o UpdateIOBCs.o \
+          Dump3DFiles.o hdf_read_2d.o ImplicitAndUpdateScalar.o \
+          ExplicitTermsScalar.o StatRoutines.o HdfSlabIO.o
 
-#============================================================================
-#  Dependencies
-#============================================================================
+$(PROGRAM): $(MODULES) $(OBJECTS)
+	$(FC) $(FFLAGS) $(MODULES) $(OBJECTS) $(LIBS) -o $@
 
 param.o: param.F90
-	$(FC) -c $(OP_COMP) param.F90
-
-um_ib.o: um_ib.f90 $(MODULES)
-	$(FC) -c $(OP_COMP) um_ib.f90
+	$(FC) $(FFLAGS) -c $<
 
 # modules other than those in param.F90
-InitArrays.o SolvePressureCorrection.o: AuxiliaryRoutines.o
+InitArrays.o SolvePressureCorrection.o mpi_routines.o: AuxiliaryRoutines.o
 
-%.o:   %.F $(MODULES)
-	$(FC) -c $(OP_COMP) $< 
+%.o: %.F90 $(MODULES)
+	$(FC) $(FFLAGS) -c $<
 
-%.o:   %.F90 $(MODULES)
-	$(FC) -c $(OP_COMP) $< 
-        
+%.o: %.f90 $(MODULES)
+	$(FC) $(FFLAGS) -c $<
 
-#============================================================================
-#  Clean up
-#============================================================================
+clean:
+	rm -f *.o *.mod $(PROGRAM)
 
-clean :
-	rm *.o 
-	rm *.mod
-
-veryclean :
-	rm *.o *.mod *.h5 *.out *.dat boutnp 
+.PHONY: clean

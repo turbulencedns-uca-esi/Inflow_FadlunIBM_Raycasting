@@ -16,12 +16,13 @@
 
       subroutine HdfWriteSlab3D(filnam,dsetname,var,n1,n2,ks,ke,n3, &
                                 newfile)
+                                use precision_mod, only: dp
       use mpih
       use hdf5
       implicit none
       character(*), intent(in) :: filnam, dsetname
       integer, intent(in) :: n1,n2,ks,ke,n3
-      real, intent(in) :: var(n1,n2,ks:ke)
+      real(dp), intent(in) :: var(n1,n2,ks:ke)
       logical, intent(in) :: newfile
       integer :: hdf_error
       integer(HID_T) :: file_id, filespace, slabspace, memspace
@@ -73,12 +74,13 @@
 !     dataset is missing or has other dimensions. Collective.
 
       subroutine HdfReadSlab3D(filnam,dsetname,var,n1,n2,ks,ke,n3,ok)
+      use precision_mod, only: dp
       use mpih
       use hdf5
       implicit none
       character(*), intent(in) :: filnam, dsetname
       integer, intent(in) :: n1,n2,ks,ke,n3
-      real, intent(inout) :: var(n1,n2,ks:ke)
+      real(dp), intent(inout) :: var(n1,n2,ks:ke)
       logical, intent(out) :: ok
       integer :: hdf_error, rank
       integer(HID_T) :: file_id, slabspace, memspace, dset, plist_id

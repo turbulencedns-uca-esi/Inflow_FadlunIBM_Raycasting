@@ -21,16 +21,16 @@
       implicit none
       integer :: jc,kc,km,kp,jp,jm,ic,im,ip
       integer :: kstartp, kendp
-      real    :: amm,app,acc
-      real    :: ammj,appj,accj
-      real    :: dcvy,dpx22
-      real    :: d22vy,d33vy,d11vy
-      real    :: alre,udx1q,udx2
-      real    :: checksum
-      real    :: codea, codeb
+      real(dp)    :: amm,app,acc
+      real(dp)    :: ammj,appj,accj
+      real(dp)    :: dcvy,dpx22
+      real(dp)    :: d22vy,d33vy,d11vy
+      real(dp)    :: alre,udx1q,udx2
+      real(dp)    :: checksum
+      real(dp)    :: codea, codeb
 
       integer :: ie,je,ke,n
-      real :: vye
+      real(dp) :: vye
 
       alre=al/ren
       udx1q=dx1q
@@ -69,7 +69,7 @@
 
 !    viscid terms
 
-            d11vy=(vy(ip,jc,kc)-2.0*vy(ic,jc,kc)+vy(im,jc,kc))*udx1q
+            d11vy=(vy(ip,jc,kc)-2.0d0*vy(ic,jc,kc)+vy(im,jc,kc))*udx1q
             d22vy=vy(ic,jp,kc)*appj+vy(ic,jc,kc)*accj+vy(ic,jm,kc)*ammj
             d33vy=vy(ic,jc,kp)*app+vy(ic,jc,kc)*acc+vy(ic,jc,km)*amm
             dcvy=d22vy+d33vy+d11vy
@@ -109,10 +109,10 @@
             do ic=1,nxm
              im=imv(ic)
              ip=ipv(ic)
-             d11vy=(vy(ip,jc,kc)-2.*vy(ic,jc,kc)+vy(im,jc,kc))*udx1q
+             d11vy=(vy(ip,jc,kc)-2.d0*vy(ic,jc,kc)+vy(im,jc,kc))*udx1q
              d22vy=vy(ic,jp,kc)*appj+vy(ic,jc,kc)*accj+vy(ic,jm,kc)*ammj
              d33vy=((vy(ic,jc,kp)-vy(ic,jc,kc))*codea -  &
-                    (vy(ic,jc,kc)-qb2s(ic,jc) )*codeb*2. )
+                    (vy(ic,jc,kc)-qb2s(ic,jc) )*codeb*2.d0 )
  
             dcvy = d11vy + d22vy + d33vy
 
@@ -143,9 +143,9 @@
               do ic=1,nxm
                  im=imv(ic)
                  ip=ipv(ic)
-              d11vy=(vy(ip,jc,kc)-2.*vy(ic,jc,kc)+vy(im,jc,kc))*udx1q
+              d11vy=(vy(ip,jc,kc)-2.d0*vy(ic,jc,kc)+vy(im,jc,kc))*udx1q
             d22vy=vy(ic,jp,kc)*appj+vy(ic,jc,kc)*accj+vy(ic,jm,kc)*ammj
-             d33vy=((qb2n(ic,jc)-vy(ic,jc,kc))*codea*2. - &
+             d33vy=((qb2n(ic,jc)-vy(ic,jc,kc))*codea*2.d0 - &
                     (vy(ic,jc,kc)-vy(ic,jc,km))*codeb ) 
  
             dcvy = d11vy + d22vy + d33vy

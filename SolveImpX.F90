@@ -22,14 +22,14 @@
       use ibm_mask
       implicit none
       integer, intent(in) :: l
-      real, intent(in) :: bet
+      real(dp), intent(in) :: bet
       integer :: jc,kc,ic,n,jb,je,nl,il
       integer, parameter :: nb=16
-      real :: fn(nb),xn(nb)
-      real, dimension(nx) :: p,q,s
-      real, dimension(nx) :: amil,acil,apil,fil
-      real, allocatable :: sav(:,:)
-      real :: betadx,a,b,c,dninv
+      real(dp) :: fn(nb),xn(nb)
+      real(dp), dimension(nx) :: p,q,s
+      real(dp), dimension(nx) :: amil,acil,apil,fil
+      real(dp), allocatable :: sav(:,:)
+      real(dp) :: betadx,a,b,c,dninv
 
       betadx = bet*al*dx1q
       a = -betadx

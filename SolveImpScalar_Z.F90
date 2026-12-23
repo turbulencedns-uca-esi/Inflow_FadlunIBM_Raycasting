@@ -17,20 +17,20 @@
       use mpih
       use ibm_mask
       implicit none
-      real, intent(inout) :: s(1:nx,1:ny,kstart-1:kend+1)
-      real, intent(in) :: dqs(nx,ny), dqn(nx,ny)
-      real, dimension(nz) :: amkl,apkl,ackl,fkl
+      real(dp), intent(inout) :: s(1:nx,1:ny,kstart-1:kend+1)
+      real(dp), intent(in) :: dqs(nx,ny), dqn(nx,ny)
+      real(dp), dimension(nz) :: amkl,apkl,ackl,fkl
       integer :: jc,kc,info,ipkv(nzm),ic
-      real :: betadx
-      real :: amkT(nzm-1),ackT(nzm),apkT(nzm-1),appk(nz-3)
-      real :: ugkks, ugkkn
-      real,allocatable :: rhst(:,:,:)
+      real(dp) :: betadx
+      real(dp) :: amkT(nzm-1),ackT(nzm),apkT(nzm-1),appk(nz-3)
+      real(dp) :: ugkks, ugkkn
+      real(dp),allocatable :: rhst(:,:,:)
 
       allocate(rhst(1:nz,1:nx,jstart:jend))
       betadx=betasc*al
 
-      ugkks = 1./(g3zm(1)*g3zc(1))*dx3q*2.*betadx
-      ugkkn = 1./(g3zm(nzm)*g3zc(nz))*dx3q*2.*betadx
+      ugkks = 1.d0/(g3zm(1)*g3zc(1))*dx3q*2.d0*betadx
+      ugkkn = 1.d0/(g3zm(nzm)*g3zc(nz))*dx3q*2.d0*betadx
 
       call PackZ_UnpackR(rhs(:,:,kstart:kend),rhst(:,:,jstart:jend))
 

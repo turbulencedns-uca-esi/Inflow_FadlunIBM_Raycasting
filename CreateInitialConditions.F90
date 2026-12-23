@@ -15,7 +15,7 @@
       use mpih
       implicit none
       integer :: j,k,i
-      real :: xxx,yyy,eps
+      real(dp) :: xxx,yyy,eps
       integer :: kc
 
       eps=0.01d0
@@ -50,7 +50,7 @@
       do j=1,nym
        if(ym(j).le.0.1171875d0*ylen) then
         do i=1,nx
-         dens(i,j,k)=1.0
+         dens(i,j,k)=1.0d0
         end do
        end if
       end do

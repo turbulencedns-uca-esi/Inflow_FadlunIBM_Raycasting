@@ -17,10 +17,10 @@
       use mpi_param, only: kstart,kend
       implicit none
       integer :: jc,kc,kp,jp,ic,ip,r,nbad,imax,jmax,kmax
-      real    :: dqcap,dmax
+      real(dp)    :: dqcap,dmax
 
       nbad = 0
-      dmax = -1.0
+      dmax = -1.0d0
       imax = 0; jmax = 0; kmax = 0
       do kc=kstart,kend
         kp=kc+1

@@ -18,18 +18,18 @@
       IMPLICIT NONE
       integer i,j,k,kp
       integer imh,kz0
-      real check_sum
-      real alf1, bet1
-      real, dimension(nym) :: apph,amph
-      real, dimension(ny,nz):: hmn, yfisl
-      real, dimension(nz,ny):: hmnt,vmn
-      real amphT(nym-1),apphT(nym-1),acphT(nym),appph(nym-2),fphj(nym)
-      real acphT_b
-      real,allocatable,dimension(:,:,:) :: dpht
+      real(dp) :: check_sum
+      real(dp) :: alf1, bet1
+      real(dp), dimension(nym) :: apph,amph
+      real(dp), dimension(ny,nz):: hmn, yfisl
+      real(dp), dimension(nz,ny):: hmnt,vmn
+      real(dp) :: amphT(nym-1),apphT(nym-1),acphT(nym),appph(nym-2),fphj(nym)
+      real(dp) :: acphT_b
+      real(dp),allocatable,dimension(:,:,:) :: dpht
       integer info,phpiv(nym)
-      real     xr(nxm)
-      complex  xa(nxmh)
-      real mck2
+      real(dp) ::     xr(nxm)
+      complex(dp) ::  xa(nxmh)
+      real(dp) :: mck2
 
 !     uniform y grid: FFT/DCT/tridiagonal solver
       if(usedct) then
@@ -57,7 +57,7 @@
         call dfftw_execute_dft_r2c(fwd_plan,xr,xa)
 
         do i=1,nxmh
-         dph(i,j,k)=real(xa(i)/nxm)
+         dph(i,j,k)=real(xa(i)/nxm,dp)
         end do
 
         do i=1,nxmh
@@ -89,7 +89,7 @@
 
        do k = 1, nzm
         do j = 1, nym
-         acphT_b=1.0/( acphj(j)-ak1(imh) + wr(k))
+         acphT_b=1.0d0/( acphj(j)-ak1(imh) + wr(k))
          acphT(j) = 1.0d0
          apph(j)= apphj(j)*acphT_b
          amph(j)= amphj(j)*acphT_b
@@ -143,7 +143,7 @@
       do k=kstart,kend
        do j=1,nym
         do i=1,nxmh
-         xa(i)=cmplx(dph(i,j,k),dph(i+nxmh,j,k))
+         xa(i)=cmplx(dph(i,j,k),dph(i+nxmh,j,k),dp)
         end do
       
 

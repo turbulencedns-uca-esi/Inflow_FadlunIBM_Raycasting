@@ -148,11 +148,12 @@ subroutine read_inflow_vars
 
 !====================================================================
       subroutine HdfSerialWriteReal2D(dsetname,filename,var,sx,sy)
+      use precision_mod, only: dp
       use hdf5
       implicit none
       character*30,intent(in) :: dsetname,filename
       integer, intent(in) :: sx,sy
-      real, dimension(sx,sy), intent(in) :: var
+      real(dp), dimension(sx,sy), intent(in) :: var
       integer(HID_T) :: file_id
       integer(HID_T) :: dset, filespace
       integer :: hdf_error
@@ -189,11 +190,12 @@ subroutine read_inflow_vars
 
 !====================================================================
       subroutine HdfSerialReadReal2D(dsetname,filename,var,sx,sy)
+      use precision_mod, only: dp
       use hdf5
       implicit none
       character*30,intent(in) :: dsetname,filename
       integer, intent(in) :: sx,sy
-      real, dimension(sx,sy), intent(out) :: var
+      real(dp), dimension(sx,sy), intent(out) :: var
       integer(HID_T) :: file_id
       integer(HID_T) :: dset
       integer :: hdf_error

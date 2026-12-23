@@ -29,6 +29,7 @@
 !     Without input.nml the code reads bou.in in the old fixed layout.
 !     Either way rank 0 writes the values used to input_used.nml, which
 !     can be renamed to input.nml (this converts an old bou.in).
+!     walltimemax is in hours in input.nml, and in seconds in bou.in.
 
       subroutine ReadInputFile
       use param
@@ -40,8 +41,8 @@
 
 !     namelist entries (names as the user sees them)
       integer :: istr_y, istr_z, noslip_lower, noslip_upper, staread
-      real :: str_y, str_z, reynolds, prandtl, vzin
-      real :: vx_lower, vx_upper, vz_lower, vz_upper
+      real(dp) :: str_y, str_z, reynolds, prandtl, vzin
+      real(dp) :: vx_lower, vx_upper, vz_lower, vz_upper
       character(len=50) :: stlfile
 
       namelist /grid/ nxm, nym, nzm, xlen, ylen, zlen, &
@@ -58,36 +59,36 @@
 
 !     defaults (-1: required)
       nxm = -1; nym = -1; nzm = -1
-      xlen = -1.0; ylen = -1.0; zlen = -1.0
-      istr_y = 0; str_y = 0.0; istr_z = 0; str_z = 0.0
-      dt = -1.0
+      xlen = -1.0d0; ylen = -1.0d0; zlen = -1.0d0
+      istr_y = 0; str_y = 0.0d0; istr_z = 0; str_z = 0.0d0
+      dt = -1.0d0
       ntst = huge(1)/2
       tmax = 1.0d30
-      walltimemax = 1.0d30
-      tout = 1.0
+      walltimemax = 1.0d10       ! hours
+      tout = 1.0d0
       idtv = 1
-      dtmax = -1.0               ! -1: same as dt
-      cflmax = 0.6
-      cfllim = 1.0
+      dtmax = -1.0d0               ! -1: same as dt
+      cflmax = 0.6d0
+      cfllim = 1.0d0
       resid = 1.0d-2
       nsst = 3
-      reynolds = -1.0
-      prandtl = 1.0
-      fconv = 0.0
-      vzin = 1.0
-      cou = 0.4
+      reynolds = -1.0d0
+      prandtl = 1.0d0
+      fconv = 0.0d0
+      vzin = 1.0d0
+      cou = 0.4d0
       noslip_lower = 1; noslip_upper = 1
-      vx_lower = 0.0; vx_upper = 0.0; vz_lower = 0.0; vz_upper = 0.0
-      temb = 0.0
+      vx_lower = 0.0d0; vx_upper = 0.0d0; vz_lower = 0.0d0; vz_upper = 0.0d0
+      temb = 0.0d0
       iage = 0
       iray = 1
       stlfile = ' '
       nread = 0
       ireset = 0
       imovie = 0
-      tframe = 1.0
+      tframe = 1.0d0
       istat = 0
-      tsta = 0.0
+      tsta = 0.0d0
       staread = 0
       infig = 0
       nwrit = 1
@@ -132,6 +133,7 @@
        read(u,*) nxm,nym,nzm,nsst,nwrit,nread
        read(u,301) dummy
        read(u,*) ntst,tout,tmax,ireset,walltimemax
+       walltimemax = walltimemax/3600.d0    ! in seconds in bou.in
        read(u,301) dummy
        read(u,*) xlen,ylen,istr_y,str_y
        read(u,301) dummy
@@ -156,12 +158,12 @@
 !      optional: TEMB, then FCONV IAGE ISTAT (header + value lines)
        read(u,301,iostat=ios) dummy
        if(ios.eq.0) read(u,*,iostat=ios) temb
-       if(ios.ne.0) temb = 0.0
+       if(ios.ne.0) temb = 0.0d0
        if(ios.eq.0) read(u,301,iostat=ios) dummy
        if(ios.eq.0) then
         read(u,*,iostat=ios) fconv, iage, istat
         if(ios.ne.0) then
-         fconv = 0.0
+         fconv = 0.0d0
          iage = 0
          istat = 0
         endif
@@ -199,6 +201,8 @@
        write(u, nml=output)
        close(u)
       endif
+
+      walltimemax = walltimemax*3600.d0
 
       call MpiBarrier
 

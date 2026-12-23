@@ -26,22 +26,22 @@
       use mpi_param, only: kstart,kend
       use ibm_param
       implicit none
-      real, intent(inout) :: s(1:nx,1:ny,kstart-1:kend+1)
-      real, intent(in) :: hs(1:nx,1:ny,kstart:kend)
-      real, intent(inout) :: rus(1:nx,1:ny,kstart:kend)
-      real, intent(in) :: qs(nx,ny), qn(nx,ny)
-      real, intent(in) :: dqs(nx,ny), dqn(nx,ny), sbody
+      real(dp), intent(inout) :: s(1:nx,1:ny,kstart-1:kend+1)
+      real(dp), intent(in) :: hs(1:nx,1:ny,kstart:kend)
+      real(dp), intent(inout) :: rus(1:nx,1:ny,kstart:kend)
+      real(dp), intent(in) :: qs(nx,ny), qn(nx,ny)
+      real(dp), intent(in) :: dqs(nx,ny), dqn(nx,ny), sbody
       logical, intent(in) :: neumann
       integer :: jc,kc,km,kp,jp,jm,ic,ip,im
-      real    :: udx3
-      real    :: ddnx,ddny,ddnz,dcdn
-      real    :: app,acc,amm,codea,codeb
-      real    :: appj,accj,ammj,dne
-      real    :: alre,udx1q, checksum
+      real(dp)    :: udx3
+      real(dp)    :: ddnx,ddny,ddnz,dcdn
+      real(dp)    :: app,acc,amm,codea,codeb
+      real(dp)    :: appj,accj,ammj,dne
+      real(dp)    :: alre,udx1q, checksum
       integer :: kstartp,kendp
 
       integer :: ie,je,ke,n
-      real :: q3e
+      real(dp) :: q3e
 
       if(kstart.eq.1) then
        kstartp=2
@@ -81,7 +81,7 @@
  
 !   diffusion terms
  
-        ddnx=(s(im,jc,kc)-2.0*s(ic,jc,kc)+s(ip,jc,kc))*udx1q
+        ddnx=(s(im,jc,kc)-2.0d0*s(ic,jc,kc)+s(ip,jc,kc))*udx1q
         ddny=s(ic,jp,kc)*appj+s(ic,jc,kc)*accj+s(ic,jm,kc)*ammj
         ddnz=s(ic,jc,kp)*app+s(ic,jc,kc)*acc+s(ic,jc,km)*amm
         dcdn=ddny+ddnz+ddnx
@@ -114,14 +114,14 @@
  
 !  conduction terms
  
-          ddnx=(s(ip,jc,kc)-s(ic,jc,kc)*2.+s(im,jc,kc))*udx1q
+          ddnx=(s(ip,jc,kc)-s(ic,jc,kc)*2.d0+s(im,jc,kc))*udx1q
 
           ddny=s(ic,jp,kc)*apscj(jc) &
                +s(ic,jc,kc)*acscj(jc) &
                +s(ic,jm,kc)*amscj(jc)
 
           ddnz=((s(ic,jc,kp)-s(ic,jc,kc))*codea   -  &
-                 (s(ic,jc,kc)-qs(ic,jc) )*codeb*2. )
+                 (s(ic,jc,kc)-qs(ic,jc) )*codeb*2.d0 )
  
           dcdn=ddny+ddnz+ddnx
 
@@ -151,13 +151,13 @@
 !
 !   second deriv
 !
-         ddnx=(s(ip,jc,kc)-s(ic,jc,kc)*2.+s(im,jc,kc))*udx1q
+         ddnx=(s(ip,jc,kc)-s(ic,jc,kc)*2.d0+s(im,jc,kc))*udx1q
 
          ddny=s(ic,jp,kc)*apscj(jc) &
               +s(ic,jc,kc)*acscj(jc) &
               +s(ic,jm,kc)*amscj(jc)
 
-         ddnz=((qn(ic,jc)-s(ic,jc,kc))*codea*2. - &
+         ddnz=((qn(ic,jc)-s(ic,jc,kc))*codea*2.d0 - &
                (s(ic,jc,kc)-s(ic,jc,km))*codeb ) 
  
           dcdn=ddny+ddnz+ddnx
@@ -184,7 +184,7 @@
 !      External boundaries
 !
            rhs(ic,jc,kc) = -s(ic,jc,kc) + dne*distb(4,n) &
-             +(1.-distb(4,n))*sbody
+             +(1.d0-distb(4,n))*sbody
            if(neumann) rhs(ic,jc,kc) = -s(ic,jc,kc) + dne
          end do
 

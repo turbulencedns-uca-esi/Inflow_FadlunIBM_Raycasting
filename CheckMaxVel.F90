@@ -18,7 +18,7 @@
       use mpih
       use, intrinsic :: ieee_arithmetic, only: ieee_is_nan
       implicit none
-      real    :: my_vmax2,my_vmax3,my_vmax1,fnan
+      real(dp)    :: my_vmax2,my_vmax3,my_vmax1,fnan
       integer :: jc,kc,ic
 
       my_vmax1=-100.d0

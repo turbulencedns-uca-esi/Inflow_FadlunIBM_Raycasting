@@ -14,9 +14,9 @@
       use mpih
       use mpi_param, only: kstart,kend
       implicit none
-      real,intent(inout)    :: cflm
+      real(dp),intent(inout)    :: cflm
       integer :: j,k,jp,kp,i,ip
-      real :: qcf,udx3,udx2
+      real(dp) :: qcf,udx3,udx2
       
       cflm=0.00000001d0
                                                                         

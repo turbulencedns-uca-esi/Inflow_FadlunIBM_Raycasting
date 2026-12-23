@@ -1,5 +1,5 @@
-      subroutine interp(arrold,arrnew,nxo,nyo,nzo,
-     & istro3,stro3,istroy,stroy,intvar,kstarto,kendo)
+      subroutine interp(arrold,arrnew,nxo,nyo,nzo, &
+       istro3,stro3,istroy,stroy,intvar,kstarto,kendo)
 ! Trilinear interpolation to new grid for MPI
 ! continua.dat files.
 ! Old and new grids are compared in coordinates normalised to [0,1]
@@ -15,32 +15,32 @@
       use mpi_param, only: kstart,kend
       implicit none
       integer :: istro3,istroy,reqi(16)
-      real :: stro3,stroy
+      real(dp) :: stro3,stroy
       integer,intent(in) :: intvar,nyo,nzo,nxo
       integer,intent(in) :: kstarto,kendo
- 
-      real,intent(out),dimension(1:nx,1:ny,kstart:kend) :: arrnew
-      real,dimension(1:nxo,1:nyo,kstarto-1:kendo+1) :: arrold
-      real,dimension(0:nxo+1) :: tcold,tmold
-      real,dimension(1:nx) :: tcnew,tmnew
-      real,dimension(0:nyo+1) :: rcold,rmold
-      real,dimension(1:ny) :: rcnew,rmnew
-      real,dimension(0:nzo+1) :: zzold,zmold
-      real,dimension(1:nz) :: zznew,zmnew
 
-      real, dimension(0:nxo+1) :: xold
-      real, dimension(0:nyo+1) :: yold
-      real, dimension(0:nzo+1) :: zold
-      real, dimension(1:nx) :: xnew
-      real, dimension(1:ny) :: ynew
-      real, dimension(1:nz) :: znew
+      real(dp),intent(out),dimension(1:nx,1:ny,kstart:kend) :: arrnew
+      real(dp),dimension(1:nxo,1:nyo,kstarto-1:kendo+1) :: arrold
+      real(dp),dimension(0:nxo+1) :: tcold,tmold
+      real(dp),dimension(1:nx) :: tcnew,tmnew
+      real(dp),dimension(0:nyo+1) :: rcold,rmold
+      real(dp),dimension(1:ny) :: rcnew,rmnew
+      real(dp),dimension(0:nzo+1) :: zzold,zmold
+      real(dp),dimension(1:nz) :: zznew,zmnew
 
-      real :: bn(6),an(8)
+      real(dp), dimension(0:nxo+1) :: xold
+      real(dp), dimension(0:nyo+1) :: yold
+      real(dp), dimension(0:nzo+1) :: zold
+      real(dp), dimension(1:nx) :: xnew
+      real(dp), dimension(1:ny) :: ynew
+      real(dp), dimension(1:nz) :: znew
 
-      real :: rloc,zloc,tloc
-      real :: bix1,bix2,biy1,biy2,biz1,biz2,bix,biy,biz
+      real(dp) :: bn(6),an(8)
+
+      real(dp) :: rloc,zloc,tloc
+      real(dp) :: bix1,bix2,biy1,biy2,biz1,biz2,bix,biy,biz
       integer :: j,k,i,l,jhi
-      real :: sfcf,sfff,sccf,scff,sfcc,sffc,sccc,scfc
+      real(dp) :: sfcf,sfff,sccf,scff,sfcc,sffc,sccc,scfc
       integer :: bici,bifi,bicj,bifj,bick,bifk
 
 !EP   Create old grid (normalised lengths)
@@ -74,7 +74,7 @@
       zznew(1:nz)  = zz(1:nz)/zlen
       zmnew(1:nzm) = zm(1:nzm)/zlen
       zmnew(nz)    = 2*zznew(nz)-zmnew(nzm)
-      
+
 !     x is periodic: plane nxo is the copy of plane 1
       arrold(nxo,:,:) = arrold(1,:,:)
       select case (intvar)
@@ -114,7 +114,7 @@
        if(kstarto.le.1) then
         do i=1,nxo
           do j=1,nyo
-            arrold(i,j,0)=2.0*arrold(i,j,1)-arrold(i,j,2)
+            arrold(i,j,0)=2.0d0*arrold(i,j,1)-arrold(i,j,2)
           enddo
         enddo
        endif
@@ -124,7 +124,7 @@
        if(kendo.ge.nzo-1) then
         do i=1,nxo
           do j=1,nyo
-            arrold(i,j,nzo)=2.0*arrold(i,j,nzo-1)-arrold(i,j,nzo-2)
+            arrold(i,j,nzo)=2.0d0*arrold(i,j,nzo-1)-arrold(i,j,nzo-2)
           enddo
         enddo
        endif
@@ -133,7 +133,7 @@
       do k=kstart,kend
        do j=1,ny
         do i=1,nx
-cc   Find nearest grid value
+!c   Find nearest grid value
       bix=xnew(i)
       biy=ynew(j)
       biz=znew(k)
@@ -177,33 +177,33 @@ cc   Find nearest grid value
 
       if(myid.eq.numtasks-1) then
       if(bifk.lt.kstarto-1) then
-      write(*,*) "ERROR: too few ghost planes in ReadFlowField 
-     &      for myid: ",myid
+      write(*,*) "ERROR: too few ghost planes in ReadFlowField &
+            for myid: ",myid
       write(*,*) "INCREASE BY: ",kstarto-bifk
       call MPI_ABORT(MPI_COMM_WORLD,1,ierr)
       endif
       elseif(myid.eq.0) then
       if(bick.gt.kendo+1) then
-      write(*,*) "ERROR: too few ghost planes in ReadFlowField 
-     &      for myid: ",myid
+      write(*,*) "ERROR: too few ghost planes in ReadFlowField &
+            for myid: ",myid
       write(*,*) "INCREASE BY: ",bick-kendo
       call MPI_ABORT(MPI_COMM_WORLD,1,ierr)
       endif
       else
       if(bifk.lt.kstarto-1.or.bick.gt.kendo+1) then
-      write(*,*) "ERROR: too few ghost planes in ReadFlowField 
-     &      for myid: ",myid
+      write(*,*) "ERROR: too few ghost planes in ReadFlowField &
+            for myid: ",myid
       write(*,*) "INCREASE BY: ",max(kstarto-bifk,bick-kendo)
       call MPI_ABORT(MPI_COMM_WORLD,1,ierr)
       endif
       endif
 
-ccc   Define
-      bix1 = xold(bifi) 
+!cc   Define
+      bix1 = xold(bifi)
       bix2 = xold(bici)
-      biy1 = yold(bifj) 
+      biy1 = yold(bifj)
       biy2 = yold(bicj)
-      biz1 = zold(bifk) 
+      biz1 = zold(bifk)
       biz2 = zold(bick)
 
       if(bifi.eq.0) bifi = nxo-1
@@ -242,16 +242,17 @@ ccc   Define
       end
 
       subroutine interptrilin(bix,biy,biz,an,bn,ans)
+      use precision_mod, only: dp
       implicit none
-      
-      real, intent(in) :: bix,biy,biz
-      real,intent(in) :: bn(6),an(8)
-      real, intent(out) :: ans
 
-      real :: bix1,bix2,biy1,biy2,biz1,biz2
-      real :: afifjck,acifjck,aficjck,acicjck
-      real :: afifjfk,acifjfk,aficjfk,acicjfk,dxdydz
-      
+      real(dp), intent(in) :: bix,biy,biz
+      real(dp),intent(in) :: bn(6),an(8)
+      real(dp), intent(out) :: ans
+
+      real(dp) :: bix1,bix2,biy1,biy2,biz1,biz2
+      real(dp) :: afifjck,acifjck,aficjck,acicjck
+      real(dp) :: afifjfk,acifjfk,aficjfk,acicjfk,dxdydz
+
 
       aficjfk = an(1)
       afifjfk = an(2)
@@ -261,7 +262,7 @@ ccc   Define
       afifjck = an(6)
       acicjck = an(7)
       acifjck = an(8)
-      
+
       bix1 = bn(1)
       bix2 = bn(2)
       biy1 = bn(3)
@@ -269,27 +270,28 @@ ccc   Define
       biz1 = bn(5)
       biz2 = bn(6)
 
-      dxdydz = 1.0/((bix2-bix1)*(biy2-biy1)*(biz2-biz1))
+      dxdydz = 1.0d0/((bix2-bix1)*(biy2-biy1)*(biz2-biz1))
 
-      ans = (aficjfk*(bix2-bix)*(biy-biy1)*(biz2-biz)
-     &      +afifjfk*(bix2-bix)*(biy2-biy)*(biz2-biz)
-     &      +acicjfk*(bix-bix1)*(biy-biy1)*(biz2-biz)
-     &      +acifjfk*(bix-bix1)*(biy2-biy)*(biz2-biz)
-     &      +aficjck*(bix2-bix)*(biy-biy1)*(biz-biz1)
-     &      +afifjck*(bix2-bix)*(biy2-biy)*(biz-biz1)
-     &      +acicjck*(bix-bix1)*(biy-biy1)*(biz-biz1)
-     &      +acifjck*(bix-bix1)*(biy2-biy)*(biz-biz1)
-     &      )*dxdydz
+      ans = (aficjfk*(bix2-bix)*(biy-biy1)*(biz2-biz) &
+            +afifjfk*(bix2-bix)*(biy2-biy)*(biz2-biz) &
+            +acicjfk*(bix-bix1)*(biy-biy1)*(biz2-biz) &
+            +acifjfk*(bix-bix1)*(biy2-biy)*(biz2-biz) &
+            +aficjck*(bix2-bix)*(biy-biy1)*(biz-biz1) &
+            +afifjck*(bix2-bix)*(biy2-biy)*(biz-biz1) &
+            +acicjck*(bix-bix1)*(biy-biy1)*(biz-biz1) &
+            +acifjck*(bix-bix1)*(biy2-biy)*(biz-biz1) &
+            )*dxdydz
 
       end
 
       subroutine gridnew(n,xlen,istr,str,rc,rm)
+      use precision_mod, only: dp
       implicit none
-      double precision,intent(in) :: xlen,str
-      double precision,dimension(1:n),intent(out) :: rc,rm
-      double precision,dimension(1:n) :: etaz
-      double precision,dimension(1:n+400) :: etazm
-      double precision :: x3,tstr,z2dp,etain,delet,pi
+      real(dp),intent(in) :: xlen,str
+      real(dp),dimension(1:n),intent(out) :: rc,rm
+      real(dp),dimension(1:n) :: etaz
+      real(dp),dimension(1:n+400) :: etazm
+      real(dp) :: x3,tstr,z2dp,etain,delet,pi
       integer,intent(in) :: n,istr
       integer :: i,nzmo,nclip
 
@@ -300,7 +302,7 @@ ccc   Define
 
       if (istr.eq.0) then
         do i=1,n
-          x3=real(i-1)/real(n-1)
+          x3=real(i-1,dp)/real(n-1,dp)
           rc(i)=xlen*x3
         enddo
        endif
@@ -310,7 +312,7 @@ ccc   Define
         tstr=tanh(str)
         rc(1)=0.0d0
         do i=2,n
-          z2dp=real(2*i-n-1)/real(n-1)
+          z2dp=real(2*i-n-1,dp)/real(n-1,dp)
           rc(i)=(1.0d0+tanh(str*z2dp)/tstr)*0.5d0*xlen
         enddo
       endif
@@ -320,7 +322,7 @@ ccc   Define
       nclip = int(str)
       nzmo = n+nclip+nclip
       do i=1,nzmo
-        etazm(i)=+cos(pi*(float(i)-0.5)/float(nzmo))
+        etazm(i)=+cos(pi*(real(i,dp)-0.5d0)/real(nzmo,dp))
       end do
       do i=1,n
         etaz(i)=etazm(i+nclip)
@@ -328,11 +330,11 @@ ccc   Define
       delet = etaz(1)-etaz(n)
       etain = etaz(1)
       do i=1,n
-        etaz(i)=etaz(i)/(0.5*delet)
+        etaz(i)=etaz(i)/(0.5d0*delet)
       end do
-      rc(1) = 0.0
+      rc(1) = 0.0d0
       do i=2,n-1
-        rc(i) = xlen*(1.-etaz(i))*0.5
+        rc(i) = xlen*(1.d0-etaz(i))*0.5d0
       end do
       rc(n) = xlen
       endif

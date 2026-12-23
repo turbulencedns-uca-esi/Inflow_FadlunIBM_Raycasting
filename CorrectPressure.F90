@@ -15,8 +15,8 @@
       use mpi_param, only: kstart,kend
       implicit none
       integer :: kp,km,jm,jp,jc,kc,ic,ip,im
-      real    :: be,amm,acc,app
-      real    :: ammj,accj,appj
+      real(dp)    :: be,amm,acc,app
+      real(dp)    :: ammj,accj,appj
 
 !    the pressure is evaluated at the center of the box.
 !     p^{n+1} = p^{n} + phi^{n+1} - b * Nabla^2 phi^{n+1}
@@ -41,7 +41,7 @@
             im=imv(ic)
             ip=ipv(ic)
             pr(ic,jc,kc)=pr(ic,jc,kc)+dph(ic,jc,kc)-be*( &
-             (dph(ip,jc,kc)-2.0*dph(ic,jc,kc)+dph(im,jc,kc))*dx1q+ &
+             (dph(ip,jc,kc)-2.0d0*dph(ic,jc,kc)+dph(im,jc,kc))*dx1q+ &
              (dph(ic,jp,kc)*appj+dph(ic,jc,kc)*accj+dph(ic,jm,kc)*ammj)+ &
              (dph(ic,jc,kp)*app+dph(ic,jc,kc)*acc+dph(ic,jc,km)*amm))
       enddo

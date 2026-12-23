@@ -14,9 +14,9 @@
       use mpih
       use mpi_param, only: kstart,kend
       implicit none
-      real,intent(out) :: qmax
+      real(dp),intent(out) :: qmax
       integer :: jc,kc,kp,jp,ic,ip
-      real    :: dqcap
+      real(dp)    :: dqcap
         
       qmax=0.d0                                                     
       do kc=kstart,kend

@@ -110,7 +110,7 @@
       use stat_arrays
       implicit none
       integer :: i,j,k,ip,im,jp,jm
-      real :: vxc,vyc,vzc,d,a,h31,h32,h33,ftop,fbot
+      real(dp) :: vxc,vyc,vzc,d,a,h31,h32,h33,ftop,fbot
 
       if(istat.ne.1) return
       timeint_cdsp = timeint_cdsp + 1
@@ -189,7 +189,7 @@
       implicit none
       integer :: n, hdf_error
       integer(HID_T) :: file_id
-      real :: rbuf(1)
+      real(dp) :: rbuf(1)
 
       if(istat.ne.1) return
 
@@ -223,7 +223,7 @@
       integer(HID_T), intent(in) :: fid
       character(*), intent(in) :: name
       integer, intent(in) :: nn
-      real, intent(in) :: buf(nn)
+      real(dp), intent(in) :: buf(nn)
       integer(HID_T) :: sp, ds
       integer(HSIZE_T) :: d1(1)
       integer :: err
@@ -273,8 +273,8 @@
       use mpih
       implicit none
       integer :: i,j,k,ip
-      real :: dvol,darea,s(9),vxc,vyc,vzc
-      real :: qo,tbulk,abulk
+      real(dp) :: dvol,darea,s(9),vxc,vyc,vzc
+      real(dp) :: qo,tbulk,abulk
 
       s = 0.0d0
       do k=kstart,kend

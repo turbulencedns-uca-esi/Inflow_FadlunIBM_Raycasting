@@ -19,13 +19,13 @@
       use mpi_param, only: kstart,kend
       use outflow_vars, only: qb3s,qb3n
       implicit none
-      real, intent(in) :: s(1:nx,1:ny,kstart-1:kend+1)
-      real, intent(out) :: hs(1:nx,1:ny,kstart:kend)
-      real, intent(in) :: qs(nx,ny), qn(nx,ny), src
+      real(dp), intent(in) :: s(1:nx,1:ny,kstart-1:kend+1)
+      real(dp), intent(out) :: hs(1:nx,1:ny,kstart:kend)
+      real(dp), intent(in) :: qs(nx,ny), qn(nx,ny), src
       integer :: jc,kc
       integer :: kmm,kp,jp,jmm,jpp,ic,imm,ipp
-      real    :: h32,h33,h31
-      real    :: udx1
+      real(dp)    :: h32,h33,h31
+      real(dp)    :: udx1
       integer :: kstartp, kendp
 
 
@@ -41,7 +41,7 @@
        kendp=kend
       end if
 
-      udx1=dx1*0.5
+      udx1=dx1*0.5d0
 
       do kc=kstartp,kendp
        kmm=kc-1
@@ -65,12 +65,12 @@
 
       h32=(vy(ic,jp,kc)*(s(ic,jpp,kc)+s(ic,jc,kc))- &
            vy(ic,jc,kc)*(s(ic,jc,kc)+s(ic,jmm,kc)) &
-          ) *udx2m(jc)*0.5
+          ) *udx2m(jc)*0.5d0
 
 
       h33=(vz(ic,jc,kp)*(s(ic,jc,kp)+s(ic,jc,kc))- &
            vz(ic,jc,kc)*(s(ic,jc,kc)+s(ic,jc,kmm)) &
-          )*udx3m(kc)*0.5
+          )*udx3m(kc)*0.5d0
 
       hs(ic,jc,kc)=-(h31+h32+h33)+src
 
@@ -97,11 +97,11 @@
 
       h32=(vy(ic,jp,kc)*(s(ic,jpp,kc)+s(ic,jc,kc))- &
            vy(ic,jc,kc)*(s(ic,jc,kc)+s(ic,jmm,kc)) &
-          ) *udx2m(jc)*0.5
+          ) *udx2m(jc)*0.5d0
 
        h33=(qn(ic,jc)*qb3n(ic,jc) &
           -(vz(ic,jc,kc))*(s(ic,jc,kc)+s(ic,jc,kmm)) &
-          *0.5)*udx3m(kc)
+          *0.5d0)*udx3m(kc)
 
          hs(ic,jc,kc)=-(h31+h32+h33)+src
         enddo
@@ -126,11 +126,11 @@
 
       h32=(vy(ic,jp,kc)*(s(ic,jpp,kc)+s(ic,jc,kc))- &
            vy(ic,jc,kc)*(s(ic,jc,kc)+s(ic,jmm,kc)) &
-          ) *udx2m(jc)*0.5
+          ) *udx2m(jc)*0.5d0
 
          h33=-(qs(ic,jc)*qb3s(ic,jc) &
              -vz(ic,jc,kp)*(s(ic,jc,kc)+s(ic,jc,kp)) &
-             *0.5)*udx3m(kc)
+             *0.5d0)*udx3m(kc)
 
          hs(ic,jc,kc)=-(h31+h32+h33)+src
         enddo

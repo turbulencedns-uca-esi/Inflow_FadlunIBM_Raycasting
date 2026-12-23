@@ -15,15 +15,15 @@
       use outflow_vars
       use ibm_mask
       implicit none
-      real, dimension(nz) :: amkl,apkl,ackl, fkl
-      real :: amkT(nz-1),apkT(nz-1)
-      real :: appk(nz-2)
-      real :: ackT(nz)
+      real(dp), dimension(nz) :: amkl,apkl,ackl, fkl
+      real(dp) :: amkT(nz-1),apkT(nz-1)
+      real(dp) :: appk(nz-2)
+      real(dp) :: ackT(nz)
       integer :: jc,kc,info,ic
       integer :: ipkv(nz)
       integer :: kendp
-      real :: betadx
-      real, allocatable, dimension(:,:,:) :: rhst
+      real(dp) :: betadx
+      real(dp), allocatable, dimension(:,:,:) :: rhst
 
       allocate(rhst(1:nz,1:nx,jstart:jend))
 

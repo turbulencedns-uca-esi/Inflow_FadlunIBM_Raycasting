@@ -16,15 +16,15 @@
       use outflow_vars
       use param
       IMPLICIT NONE
-      real ::  aaa
+      real(dp) ::  aaa
       character*70 :: filcnw2
       integer :: ihist,is,ie
       integer :: nxo,nyo,nzo,nzom
       integer :: istro3,istroy,ios,j,i,k,kstarto,kendo
       integer (kind=MPI_ADDRESS_KIND) :: extent,lb
-      real :: stro3,stroy
-      real :: intinfo(1:4)
-      real, allocatable, dimension(:,:,:) :: vyold,vzold,vxold,densold
+      real(dp) :: stro3,stroy
+      real(dp) :: intinfo(1:4)
+      real(dp), allocatable, dimension(:,:,:) :: vyold,vzold,vxold,densold
       integer, parameter :: ghosts = 50 ! min(ghosts) = 1
       integer           :: kstartog,kendog
       integer, allocatable, dimension(:) :: countko
@@ -99,7 +99,7 @@
       if(myid.eq.numtasks-1) then
       do j=1,nyo
       do i=1,nxo
-      vxold(i,j,nzo) = 0.0
+      vxold(i,j,nzo) = 0.0d0
       enddo
       enddo
       endif
@@ -118,7 +118,7 @@
       if(myid.eq.numtasks-1) then
       do j=1,nyo
       do i=1,nxo
-      vyold(i,j,nzo) = 0.0
+      vyold(i,j,nzo) = 0.0d0
       enddo
       enddo
       endif
@@ -137,7 +137,7 @@
       if(myid.eq.numtasks-1) then
       do j=1,nyo
       do i=1,nxo
-      vzold(i,j,nzo) = 0.0
+      vzold(i,j,nzo) = 0.0d0
       enddo
       enddo
       endif
@@ -251,8 +251,8 @@
       if(myid.eq.numtasks-1) then
        do j=1,ny
         do i=1,nx
-         vx(i,j,nz) = 0.0
-         vy(i,j,nz) = 0.0
+         vx(i,j,nz) = 0.0d0
+         vy(i,j,nz) = 0.0d0
          vz(i,j,nz) = qb3n(i,j)
         enddo
        enddo
@@ -260,7 +260,7 @@
 
       if (ireset.eq.1) then                                             
        ihist=0                                                          
-      time=0.
+      time=0.d0
       endif                                                             
 
       return                                                            

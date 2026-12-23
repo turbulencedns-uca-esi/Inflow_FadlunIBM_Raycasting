@@ -15,8 +15,8 @@
       implicit none
       integer :: jc,kc
       integer :: kmm,km,kp,jp,jmm,jpp,ic,imm,ipp
-      real    :: h32,h33,h31
-      real    :: udx1
+      real(dp)    :: h32,h33,h31
+      real(dp)    :: udx1
       integer :: kstartp, kendp
 
 
@@ -32,7 +32,7 @@
        kendp=kend
       end if
 
-      udx1=dx1*0.25
+      udx1=dx1*0.25d0
 
       do kc=kstartp,kendp
        kmm=kc-1
@@ -70,14 +70,14 @@
       h32=(((vy(ic,jp,kc)+vy(ic,jp,km)) &
            *(vz(ic,jpp,kc)+vz(ic,jc,kc))) &
           -((vy(ic,jc,kc)+vy(ic,jc,km)) &
-           *(vz(ic,jc,kc)+vz(ic,jmm,kc))))*udx2m(jc)*0.25
+           *(vz(ic,jc,kc)+vz(ic,jmm,kc))))*udx2m(jc)*0.25d0
 
 
 !    vz vz term
 
       h33=((vz(ic,jc,kp)+vz(ic,jc,kc))*(vz(ic,jc,kp)+vz(ic,jc,kc)) &
           -(vz(ic,jc,kc)+vz(ic,jc,kmm))*(vz(ic,jc,kc)+vz(ic,jc,kmm)) &
-          )*udx3c(kc)*0.25
+          )*udx3c(kc)*0.25d0
 
       qcap(ic,jc,kc)=-(h31+h32+h33)
 

@@ -9,6 +9,7 @@
 !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
 
           subroutine ibgrid3d (ni,nj,nk,th,rr,zz,mpugeo,nb,xyzb,kfirst,klast)
+          use precision_mod, only: dp
 !
 !         Tags the grid of each component against the STL and builds the
 !         IBM point lists for cells k=kfirst..klast only (the caller's
@@ -21,13 +22,13 @@
                                npunfx,npunifx,ibm_reserve
           implicit none
           integer ni,nj,nk,nb,mpugeo,kfirst,klast
-          real th(ni),rr(nj),zz(nk),xyzb(mpugeo,9)
-          real,    dimension(:,:  ), allocatable :: xp,yp
-          real,    dimension(:    ), allocatable :: zp
+          real(dp) :: th(ni),rr(nj),zz(nk),xyzb(mpugeo,9)
+          real(dp),    dimension(:,:  ), allocatable :: xp,yp
+          real(dp),    dimension(:    ), allocatable :: zp
           integer, dimension(:,:,:), allocatable :: ibpoint
           integer nx,ny,nz,isclive3d
           integer i,j,k,loop,itmp,ie,je,ke,ntrp,n,k1,k2,kl,ku
-          real wp,xm,ym,zm
+          real(dp) :: wp,xm,ym,zm
 
           npunifx=0
           npunfx=0
@@ -46,7 +47,7 @@
             zp=zz
            else
             do k=1,nz
-             zp(k)=0.5*(zz(k)+zz(k+1))
+             zp(k)=0.5d0*(zz(k)+zz(k+1))
             enddo
            endif
            do j=1,ny
@@ -54,12 +55,12 @@
              if (loop.eq.1) then
               xp(i,j)=th(i)
              else
-              xp(i,j)=0.5*(th(i)+th(i+1))
+              xp(i,j)=0.5d0*(th(i)+th(i+1))
              endif
              if (loop.eq.2) then
               yp(i,j)=rr(j)
              else
-              yp(i,j)=0.5*(rr(j)+rr(j+1))
+              yp(i,j)=0.5d0*(rr(j)+rr(j+1))
              endif
             enddo
            enddo
@@ -113,18 +114,19 @@
 !...................................................................................
 !***********************************************************************************
           subroutine intersect_triangle(orig,dir,vert0,vert1,vert2,t,u,v,intersect)
+          use precision_mod, only: dp
 
           implicit none
           integer intersect
-          real u,v,t,det,inv_det
-          real, dimension (3) ::  edge1,edge2,tvec,pvec,qvec,orig,dir,vert0,vert1,vert2
-          real epsilon
+          real(dp) :: u,v,t,det,inv_det
+          real(dp), dimension (3) ::  edge1,edge2,tvec,pvec,qvec,orig,dir,vert0,vert1,vert2
+          real(dp) :: epsilon
 
-          epsilon = 1.0e-12
+          epsilon = 1.0d-12
 
-            t = 0.
-            u = 0.
-            v = 0.
+            t = 0.d0
+            u = 0.d0
+            v = 0.d0
 
 !.....find vectors for two edges sharing vert0 
             call sub(edge1, vert1, vert0)
@@ -140,7 +142,7 @@
                intersect = 2
                return
             endif
-            inv_det = 1.0 / det
+            inv_det = 1.0d0 / det
 
 !......calculate distance from vert0 to ray origin 
             call sub(tvec, orig, vert0)
@@ -149,7 +151,7 @@
             call dot(u, tvec, pvec)
             u = u * inv_det
 
-            if (u.lt.0.0.or.u.gt.1.0) then
+            if (u.lt.0.0d0.or.u.gt.1.0d0) then
                intersect = 3
                return
             endif
@@ -161,7 +163,7 @@
             call dot(v, dir, qvec)
             v = v * inv_det
 
-            if (v.lt.0.0.or.(u+v).gt.1.0) then
+            if (v.lt.0.0d0.or.(u+v).gt.1.0d0) then
                intersect = 3
                return
             endif
@@ -177,9 +179,10 @@
 !...................................................................................
 !***********************************************************************************
           subroutine dot(xy,x,y)
+          use precision_mod, only: dp
 
           implicit none
-          real x(3),y(3),xy
+          real(dp) :: x(3),y(3),xy
 
           xy = x(1)*y(1)+x(2)*y(2)+x(3)*y(3)
           return
@@ -187,9 +190,10 @@
 !...................................................................................
 !***********************************************************************************
           subroutine  sub(xmy,x,y)
+          use precision_mod, only: dp
 
           implicit none
-          real x(3),y(3),xmy(3)
+          real(dp) :: x(3),y(3),xmy(3)
 
           xmy = x-y
           return
@@ -197,8 +201,9 @@
 !...................................................................................
 !***********************************************************************************
           subroutine  cross(xcy,x,y)
+          use precision_mod, only: dp
           implicit none
-          real x(3),y(3),xcy(3)
+          real(dp) :: x(3),y(3),xcy(3)
 
           xcy(1) = x(2)*y(3)-y(2)*x(3)
           xcy(2) = x(3)*y(1)-y(3)*x(1)
@@ -208,9 +213,10 @@
 !...................................................................................
 !***********************************************************************************
           subroutine segtriint(x1,y1,z1,x2,y2,z2,xa,ya,za,xb,yb,zb,xc,yc,zc,xm,ym,zm,iflag)
+          use precision_mod, only: dp
           implicit none
-          real x1,y1,z1,x2,y2,z2,xa,ya,za,xb,yb,zb,xc,yc,zc,xm,ym,zm
-          real q(3),r(3),va(3),vb(3),vc(3),t,u,v
+          real(dp) :: x1,y1,z1,x2,y2,z2,xa,ya,za,xb,yb,zb,xc,yc,zc,xm,ym,zm
+          real(dp) :: q(3),r(3),va(3),vb(3),vc(3),t,u,v
           integer iflag,code
 !
 !...redefine ray as origin plus lenght vector
@@ -231,7 +237,7 @@
           vc(2) = yc
           vc(3) = zc
 
-          iflag = 0.
+          iflag = 0
           call intersect_triangle(q,r,va,vb,vc,t,u,v,code)
           if (code.eq.2) call intersect_triangle(q,r,va,vc,vb,t,u,v,code)
            
@@ -295,32 +301,33 @@
 !...................................................................................
 !***********************************************************************************
           subroutine int3d(i,j,k,nx,ny,nz,kl,ku,xp,yp,zp,mpugeo,nb,xyzb,ibcc,ie,je,ke,wp,xm,ym,zm,ntrp)
+          use precision_mod, only: dp
 
           implicit none
           integer i,j,k,nx,ny,nz,nb,id,n,mpugeo,ntr1,ntr2,ntr3,ntrp
           integer im,ip,jm,jp,km,kp,ie,je,ke
-          real xp(nx,ny),yp(nx,ny),zp(nz),w(7),wi(7),wp,wpi
-          real xyzb(mpugeo,9),norm(6),normp
-          real xcc,xccm,xccp,ycc,yccm,yccp,zcc,zccp,zccm
-          real di,dj,dk,dm,wmax,wmin
-          real d,wfip,wfjp,wfim,wfjm,wsum,wwal
-          real xm,ym,zm,xmt,ymt,zmt,xm1,ym1,zm1,xm2,ym2,zm2,xm3,ym3,zm3
-          real dist1,dist2p,dist2m,distmp,distmt,distpt
+          real(dp) :: xp(nx,ny),yp(nx,ny),zp(nz),w(7),wi(7),wp,wpi
+          real(dp) :: xyzb(mpugeo,9),norm(6),normp
+          real(dp) :: xcc,xccm,xccp,ycc,yccm,yccp,zcc,zccp,zccm
+          real(dp) :: di,dj,dk,dm,wmax,wmin
+          real(dp) :: d,wfip,wfjp,wfim,wfjm,wsum,wwal
+          real(dp) :: xm,ym,zm,xmt,ymt,zmt,xm1,ym1,zm1,xm2,ym2,zm2,xm3,ym3,zm3
+          real(dp) :: dist1,dist2p,dist2m,distmp,distmt,distpt
           integer iflag,jflag,kflag,iflagt,nsh,ish
-          real period,xc0
+          real(dp) :: period,xc0
           integer kl,ku
           integer ibcc(nx,ny,kl:ku),ibv0,ibv1,ibv2,ibv3,ibv4,ibv5,ibv6,ibsum
-          real xa,ya,za,xb,yb,zb,xc,yc,zc
-          real minxaxbxc,minyaybyc,minzazbzc
-          real maxxaxbxc,maxyaybyc,maxzazbzc
-          real ycen,zcen,omegat,erre,theta,pig,vty
-          real vyi,vzi,vri,vthi
-          real vyj,vzj,vrj,vthj
-          real vyk,vzk,vrk,vthk
+          real(dp) :: xa,ya,za,xb,yb,zb,xc,yc,zc
+          real(dp) :: minxaxbxc,minyaybyc,minzazbzc
+          real(dp) :: maxxaxbxc,maxyaybyc,maxzazbzc
+          real(dp) :: ycen,zcen,omegat,erre,theta,pig,vty
+          real(dp) :: vyi,vzi,vri,vthi
+          real(dp) :: vyj,vzj,vrj,vthj
+          real(dp) :: vyk,vzk,vrk,vthk
 
-          w=0.
-          wmax=0.
-          wmin=0.
+          w=0.d0
+          wmax=0.d0
+          wmin=0.d0
 
           im = max(1 ,i-1)
           ip = min(nx,i+1)
@@ -355,7 +362,7 @@
 !            spans only the two adjacent cells; the copy shifted the other
 !            way is also tested so a body crossing x=0 is found from both
 !            sides of the domain.
-             period = real(nx)*(xp(2,j)-xp(1,j))
+             period = real(nx,dp)*(xp(2,j)-xp(1,j))
              nsh = 1
              if (i.eq.1 .or. i.eq.nx) nsh = 2
              do ish=1,nsh
@@ -404,7 +411,7 @@
                       distmp=sqrt((yccm-yccp)**2+(xccm-xccp)**2)
                       distmt=sqrt((yccm-ymt )**2+(xccm-xmt )**2)
                       distpt=sqrt((yccp-ymt )**2+(xccp-xmt )**2)
-                      if (1.001*distmp.ge.(distmt+distpt))then
+                      if (1.001d0*distmp.ge.(distmt+distpt))then
                          xm1 = xmt
                          ym1 = ymt
                          zm1 = zmt
@@ -413,7 +420,7 @@
                          dist2m=sqrt((yccm-ym1)**2+(xccm-xm1)**2)
                          if (ibv1.eq.1) w(1) = dist1/dist2m
                          if (ibv2.eq.1) w(2) = dist1/dist2p
-                         if (w(1).ne.0.0.and.w(2).ne.0.0) write(*,*) 'REALLY WARNING:iflag'
+                         if (w(1).ne.0.0d0.and.w(2).ne.0.0d0) write(*,*) 'REALLY WARNING:iflag'
                          ntr1=n
 !                        crossing point in the unshifted frame
                          xm1 = xm1-(xc0-xcc)
@@ -455,7 +462,7 @@
                         distmt=sqrt((yccm-ymt )**2+(xccm-xmt )**2)
                         distpt=sqrt((yccp-ymt )**2+(xccp-xmt )**2)
 
-                        if (1.001*distmp.ge.(distmt+distpt))then
+                        if (1.001d0*distmp.ge.(distmt+distpt))then
                            xm2 = xmt
                            ym2 = ymt
                            zm2 = zmt
@@ -464,7 +471,7 @@
                            dist2m=sqrt((yccm-ym2)**2+(xccm-xm2)**2)
                            if (ibv3.eq.1) w(3) = dist1/dist2m
                            if (ibv4.eq.1) w(4) = dist1/dist2p
-                           if (w(3).ne.0.0.and.w(4).ne.0.0) write(*,*) 'REALLY WARNING:jflag'
+                           if (w(3).ne.0.0d0.and.w(4).ne.0.0d0) write(*,*) 'REALLY WARNING:jflag'
                            ntr2=n
                         endif
                      endif
@@ -503,7 +510,7 @@
                            zm3 = zmt
                            if (ibv5.eq.1) w (5) = (zcc -zm3)/(zccm-zm3)
                            if (ibv6.eq.1) w (6) = (zcc -zm3)/(zccp-zm3)
-                           if (w(5).ne.0.0.and.w(6).ne.0.0) write(*,*) 'REALLY WARNING:kflag'
+                           if (w(5).ne.0.0d0.and.w(6).ne.0.0d0) write(*,*) 'REALLY WARNING:kflag'
                            ntr3=n
                         endif
                      endif
@@ -513,19 +520,19 @@
 !'
             wmax = maxval(w)
             wmin = minval(w)
-            if (wmax.gt.1.0) write(*,*) 'REALLY WARNING:w>1.0',wmax
+            if (wmax.gt.1.0d0) write(*,*) 'REALLY WARNING:w>1.0',wmax
             if ((xcc.ne.xmt).and.(ycc.ne.ymt).and.(zcc.ne.zmt)) write(*,*) 'REALLY WARNING:w=0.0'
 
-            if (wmin.lt.0.0) write(*,*) 'REALLY WARNING:w<0.0',wmin
+            if (wmin.lt.0.0d0) write(*,*) 'REALLY WARNING:w<0.0',wmin
 
             ie=i
             je=j
             ke=k
             id=0
-            wp=1.0
+            wp=1.0d0
 
             do n=1,6
-               if (w(n).gt.0.000001.and.w(n).lt.wp) then
+               if (w(n).gt.0.000001d0.and.w(n).lt.wp) then
                   wp = w(n)
                   id=n
                endif
@@ -535,7 +542,7 @@
 !         keep a self-referencing target (ie=i, distb=1): force the point
 !         to the body value instead (distb=0).
           if (id.eq.0) then
-             wp = 0.0
+             wp = 0.0d0
              ntrp = 0
           endif
 
@@ -569,26 +576,27 @@
 !...................................................................................
 !***********************************************************************************
           subroutine tag3d(x,y,z,ni,nj,nk,mpugeo,nb,xyzb,ibs,nii,nif,nji,njf,nki,nkf)
+          use precision_mod, only: dp
 
           implicit none
           integer nb,ni,nj,nk,iflag,icross,ncross,i1,i2,isave,n,nins,next,mpugeo,found
           integer nii,nif,nji,njf,nki,nkf
           integer ibs(ni,nj,nki:nkf),i,j,k,ica
-          real xyzb(mpugeo,9),x(ni,nj),y(ni,nj),z(nk)
+          real(dp) :: xyzb(mpugeo,9),x(ni,nj),y(ni,nj),z(nk)
           integer, parameter :: mcross=1000
-          real xcc,ycc,zcc,xm,ym,zm,zcross(mcross),zcrosso(mcross),ztmin
-          real xa,ya,za,xb,yb,zb,xc,yc,zc
-          real jitx,jity,zlo,zhi
+          real(dp) :: xcc,ycc,zcc,xm,ym,zm,zcross(mcross),zcrosso(mcross),ztmin
+          real(dp) :: xa,ya,za,xb,yb,zb,xc,yc,zc
+          real(dp) :: jitx,jity,zlo,zhi
           integer itry
 
           nins=0
           next=0
 
 !         ray offsets (a millionth of the grid spacing) and ray extent
-          jitx = 1.0e-6*sqrt(2.0)*abs(x(min(2,ni),1)-x(1,1))
-          jity = 1.0e-6*sqrt(3.0)*abs(y(1,nj)-y(1,1))/real(max(nj-1,1))
-          zlo  = min(-100.0, z(1)-1.0)
-          zhi  = max( 100.0, z(nk)+1.0)
+          jitx = 1.0d-6*sqrt(2.0d0)*abs(x(min(2,ni),1)-x(1,1))
+          jity = 1.0d-6*sqrt(3.0d0)*abs(y(1,nj)-y(1,1))/real(max(nj-1,1),dp)
+          zlo  = min(-100.0d0, z(1)-1.0d0)
+          zhi  = max( 100.0d0, z(nk)+1.0d0)
 
           do i=nii,nif
              do j=nji,njf
@@ -600,8 +608,8 @@
 !               crossing and no deduplication is needed. If the count is
 !               still odd (open mesh or bad luck), retry with another offset.
                 do itry=1,4
-                xcc = x(i,j) + jitx*real(itry)
-                ycc = y(i,j) + jity*real(itry)
+                xcc = x(i,j) + jitx*real(itry,dp)
+                ycc = y(i,j) + jity*real(itry,dp)
                 icross = 0
                 do n=1,nb
                    xa = xyzb(n,1)
@@ -637,7 +645,7 @@
                 endif
 
                 do i1=1,ncross
-                   ztmin = 1.0e10
+                   ztmin = 1.0d10
                    do i2=1,ncross
                       if (zcross(i2).le.ztmin) then
                          ztmin = zcross(i2)
@@ -645,7 +653,7 @@
                       endif
                    enddo
                    zcrosso(i1) = ztmin
-                   zcross (isave) = 2.0e10
+                   zcross (isave) = 2.0d10
                 enddo
 
                 do k=nki,nkf
@@ -665,6 +673,7 @@
 !...................................................................................
 !***********************************************************************************
           subroutine ReadSTL(namefile)
+          use precision_mod, only: dp
 !
 !         Reads an STL file, binary or ASCII, into xyzbfx(nbfx,9)
 !         (ibm_param) and sets stlsum, the sum of all vertex coordinates.
@@ -687,7 +696,7 @@
           real(kind=4) :: rn(3), rv(9)
           character(len=80) :: header
           character(len=512) :: line, word
-          real :: v(3)
+          real(dp) :: v(3)
 
           inquire(file=trim(namefile), exist=ex)
           if (.not.ex) then

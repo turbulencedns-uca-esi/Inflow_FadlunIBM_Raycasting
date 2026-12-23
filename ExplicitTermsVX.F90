@@ -17,10 +17,10 @@
       integer :: kc,kp,jp,jm,jc,ic,im,ip
       integer :: kmm,kpp
       integer :: kstartp, kendp
-      real    :: h11,h12,h13,udx1
+      real(dp)    :: h11,h12,h13,udx1
 
  
-      udx1=dx1*0.25
+      udx1=dx1*0.25d0
 
       if (kstart.eq.1) then
        kstartp=2
@@ -128,7 +128,7 @@
          im=imv(ic)
          h13=(qb1n(ic,jc)*(qb3n(ic,jc)+qb3n(im,jc))  &
           -(vz(ic,jc,kc)+vz(im,jc,kc))*(vx(ic,jc,kc)+vx(ic,jc,kmm)) &
-          *0.5)*udx3m(kc)*0.5
+          *0.5d0)*udx3m(kc)*0.5d0
          dq(ic,jc,kc)=dq(ic,jc,kc)-h13
         enddo
        enddo
@@ -144,7 +144,7 @@
          im=imv(ic)
          h13=-(qb1s(ic,jc)*(qb3s(ic,jc)+qb3s(im,jc))  &
              -(vz(ic,jc,kp)+vz(im,jc,kp))*(vx(ic,jc,kc)+vx(ic,jc,kp)) &
-             *0.5)*udx3m(kc)      *0.5
+             *0.5d0)*udx3m(kc)      *0.5d0
          dq(ic,jc,kc)=dq(ic,jc,kc)-h13
         enddo
        enddo

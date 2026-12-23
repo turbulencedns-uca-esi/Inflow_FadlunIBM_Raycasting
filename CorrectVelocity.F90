@@ -15,7 +15,7 @@
       implicit none
       integer :: jc,jm,kc,km,ic,im
       integer :: kstartp
-      real    :: usukm,usujm,udx1,locdph
+      real(dp)    :: usukm,usujm,udx1,locdph
 
       if (kstart.eq.1) then
        kstartp=2

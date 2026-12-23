@@ -17,15 +17,15 @@
       use ibm_mask
       implicit none
       integer :: jc,kc,ic,info,jpiv(ny)
-      real :: betadx
-      real, dimension(ny):: amjl,apjl,acjl,fjl
-      real :: amjT(ny-1),acjT(ny),apjT(ny-1),appj(ny-2)
+      real(dp) :: betadx
+      real(dp), dimension(ny):: amjl,apjl,acjl,fjl
+      real(dp) :: amjT(ny-1),acjT(ny),apjT(ny-1),appj(ny-2)
 
       betadx=beta*al
       
       do jc=1,nym
        apjl(jc)=-ap2j(jc)*betadx
-       acjl(jc)=1.0-ac2j(jc)*betadx
+       acjl(jc)=1.0d0-ac2j(jc)*betadx
        amjl(jc)=-am2j(jc)*betadx
       end do
 

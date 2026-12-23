@@ -7,10 +7,10 @@
       use ibm_param
       implicit none
       integer :: n,ns,nt
-      real :: ts,te
+      real(dp) :: ts,te
       integer :: ntstf, l, hdf_error, ntmp,i,m,errorcode
-      real    :: cflm,dmax,minwtdt
-      real    :: ti(2), tin(3)
+      real(dp)    :: cflm,dmax,minwtdt
+      real(dp)    :: ti(2), tin(3)
 
       call InitializeMPI
 
@@ -108,7 +108,7 @@
       call ibm_trim
       call ReportIBMCounts
 
-      vmax = 0.0
+      vmax = 0.0d0
 
       if(nread.eq.0) then
 

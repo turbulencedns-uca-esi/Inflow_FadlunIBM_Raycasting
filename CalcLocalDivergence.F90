@@ -14,7 +14,7 @@
       use mpi_param, only: kstart,kend
       implicit none
       integer :: jc,jp,kc,kp,ic,ip
-      real    :: usdtal,dqcap   
+      real(dp)    :: usdtal,dqcap   
 
       usdtal = 1.d0/(dt*al)
 

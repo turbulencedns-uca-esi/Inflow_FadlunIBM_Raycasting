@@ -13,18 +13,18 @@
       implicit none
       integer :: jc,kc,ic,km,kp,jm,jp
       integer  :: j,k,nymo,nzmo,nclip,i
-      real, dimension(1:ny) :: etay
-      real, dimension(1:ny+500) :: etaym
-      real, dimension(1:nz) :: etaz
-      real, dimension(1:nz+500) :: etazm
-      real :: tstr, y2dp, tstr3, z2dp
-      real :: x1,x2,x3,etain,delet
-      real:: a33,a33m,a33p
-      real:: a22,a22m,a22p
+      real(dp), dimension(1:ny) :: etay
+      real(dp), dimension(1:ny+500) :: etaym
+      real(dp), dimension(1:nz) :: etaz
+      real(dp), dimension(1:nz+500) :: etazm
+      real(dp) :: tstr, y2dp, tstr3, z2dp
+      real(dp) :: x1,x2,x3,etain,delet
+      real(dp):: a33,a33m,a33p
+      real(dp):: a22,a22m,a22p
 
-      dx1=real(nxm)/xlen
-      dx2=real(nym)/ylen
-      dx3=real(nzm)/zlen
+      dx1=real(nxm,dp)/xlen
+      dx2=real(nym,dp)/ylen
+      dx3=real(nzm,dp)/zlen
 
       dx1q=dx1*dx1                                                      
       dx2q=dx2*dx2                                                      
@@ -100,7 +100,7 @@
 !     UNIFORM GRID
 !
         do  i=1,nx
-         x1=real(i-1)/real(nxm)
+         x1=real(i-1,dp)/real(nxm,dp)
          xc(i)= xlen*x1
         end do
       do i=1,nxm
@@ -120,7 +120,7 @@
 
       if (istr.eq.0) then
         do j=1,ny
-          x2=real(j-1)/real(nym)
+          x2=real(j-1,dp)/real(nym,dp)
           yc(j)=ylen*x2
         enddo
       endif
@@ -130,8 +130,8 @@
        if (istr.eq.4) then
         yc(1)=0.0d0
         do j=2,ny
-         y2dp=float(2*j-ny-1)/float(nym)
-         yc(j)=(1+tanh(strr*y2dp)/tstr)*0.5*ylen
+         y2dp=real(2*j-ny-1,dp)/real(nym,dp)
+         yc(j)=(1+tanh(strr*y2dp)/tstr)*0.5d0*ylen
         end do
        end if
 
@@ -140,7 +140,7 @@
        nclip = int(strr)
        nymo = ny+nclip+nclip
        do j=1,nymo
-        etaym(j)=+cos(pi*(float(j)-0.5)/float(nymo))
+        etaym(j)=+cos(pi*(real(j,dp)-0.5d0)/real(nymo,dp))
        end do
       do j=1,ny
         etay(j)=etaym(j+nclip)
@@ -148,12 +148,12 @@
       delet = etay(1)-etay(ny)
       etain = etay(1)
       do j=1,ny
-        etay(j)=etay(j)/(0.5*delet)
+        etay(j)=etay(j)/(0.5d0*delet)
       end do
 
-      yc(1) = 0.
+      yc(1) = 0.d0
       do j=2,nym
-        yc(j) = ylen*(1.-etay(j))*0.5
+        yc(j) = ylen*(1.d0-etay(j))*0.5d0
       end do
       yc(ny) = ylen
       endif
@@ -188,7 +188,7 @@
 
       if (istr3.eq.0) then
         do k=1,nz
-          x3=real(k-1)/real(nzm)
+          x3=real(k-1,dp)/real(nzm,dp)
           etaz(k)=zlen*x3
           zz(k)=etaz(k)
         enddo
@@ -206,8 +206,8 @@
         if (istr3.eq.4) then
          zz(1)=0.0d0
          do k=2,nz
-          z2dp=float(2*k-nz-1)/float(nzm)
-          zz(k)=(1+tanh(str3*z2dp)/tstr3)*0.5*zlen
+          z2dp=real(2*k-nz-1,dp)/real(nzm,dp)
+          zz(k)=(1+tanh(str3*z2dp)/tstr3)*0.5d0*zlen
           if(zz(k).lt.0.or.zz(k).gt.zlen)then
            write(*,*)'Forza la griglia: ','zc(',k,')=',zz(k)
            stop
@@ -221,7 +221,7 @@
       nclip = int(str3)
       nzmo = nz+nclip+nclip
       do k=1,nzmo
-        etazm(k)=+cos(pi*(float(k)-0.5)/float(nzmo))
+        etazm(k)=+cos(pi*(real(k,dp)-0.5d0)/real(nzmo,dp))
       end do
       do k=1,nz
         etaz(k)=etazm(k+nclip)
@@ -229,11 +229,11 @@
       delet = etaz(1)-etaz(nz)
       etain = etaz(1)
       do k=1,nz
-        etaz(k)=etaz(k)/(0.5*delet)
+        etaz(k)=etaz(k)/(0.5d0*delet)
       end do
-      zz(1) = 0.
+      zz(1) = 0.d0
       do k=2,nzm
-        zz(k) = zlen*(1.-etaz(k))*0.5
+        zz(k) = zlen*(1.d0-etaz(k))*0.5d0
       end do
       zz(nz) = zlen
       endif
